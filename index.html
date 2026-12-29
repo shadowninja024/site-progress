@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.7.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.8.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.7.0</summary>
+    <summary>Changelog — v2.8.0</summary>
+    <p><b>v2.8.0 — 2026-12-29</b><br>Big text/PDF fix: text rotation around its anchor (no jumping/glitch), resize handle works at any rotation, report layout locked by default so PDF does not move on touch/scroll/zoom.</p>
     <p><b>v2.7.0 — 2026-12-29</b><br>Text alignment direction: Horizontal / Vertical down / Upside down / Vertical up dropdown for selected and new texts, shown same in PDF.</p>
     <p><b>v2.6.2 — 2026-12-29</b><br>All drag sliders replaced with dropdowns: hatch size, text size and report image size.</p>
     <p><b>v2.6.1 — 2026-12-29</b><br>Text tool touch fixed: text placed only on clean tap; drag pans and pinch zooms without creating texts, pinch cancels accidental moves.</p>
@@ -275,7 +276,8 @@ input[type=range]{padding:0}
       <button id="btnPvZoomIn" title="Zoom in preview">＋</button>
     </div>
     <div id="pvWrap"><canvas id="previewCanvas" class="preview"></canvas></div>
-    <p class="hint">Zoom buttons or Ctrl + mouse wheel zoom only this preview (not the whole site). Drag the plan or a photo on the preview to move it. Drag its bottom-right corner (or use the slider) to resize. Layout is saved for this activity.</p>
+    <p class="hint">Zoom buttons or Ctrl + mouse wheel zoom only this preview (not the whole site). Layout is locked by default so the PDF does not move while scrolling/zooming. Untick Lock layout to drag the plan or a photo. Drag its bottom-right corner (or use the slider) to resize. Layout is saved for this activity.</p>
+    <label><input type="checkbox" id="lockLayout" checked style="width:auto;min-height:0"> Lock layout (plan/photos cannot move — untick to drag/resize them)</label>
     <label for="imgSize">Selected image size</label>
     <select id="imgSize"><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option><option value="220">220%</option></select>
     <div class="btnrow">
@@ -799,22 +801,29 @@ function textBox(x,t,r){
   const fs=Math.max(9,(t.size||20)*r.w/700);
   x.font="bold "+Math.round(fs)+"px sans-serif";
   const w=x.measureText(t.text).width;
-  const ax=r.x+t.x*r.w,py=r.y+t.y*r.h;
-  const px=t.align==="center"?ax-w/2:t.align==="right"?ax-w:ax;
-  return{px,py,w,fs};
+  const cx=r.x+t.x*r.w,cy=r.y+t.y*r.h;
+  const lx=t.align==="center"?-w/2:t.align==="right"?-w:0;
+  return{cx,cy,lx,w,fs,px:cx+lx,py:cy};
+}
+function textHandlePos(t,r){
+  const b=textBox(mctx,t,r);
+  const rad=(t.rot||0)*Math.PI/180;
+  const hx=b.lx+b.w+6,hy=b.fs*0.7;
+  return{x:b.cx+hx*Math.cos(rad)-hy*Math.sin(rad),
+         y:b.cy+hx*Math.sin(rad)+hy*Math.cos(rad),b};
 }
 function drawTexts(x,a,r,selId){
   for(const t of (a.texts||[])){
-    const{px,py,w,fs}=textBox(x,t,r);
-    x.save();x.translate(px,py);x.rotate((t.rot||0)*Math.PI/180);
+    const{cx,cy,lx,w,fs}=textBox(x,t,r);
+    x.save();x.translate(cx,cy);x.rotate((t.rot||0)*Math.PI/180);
     x.textAlign="left";x.textBaseline="middle";
-    x.fillStyle="rgba(255,255,255,.85)";x.fillRect(-4,-fs*0.62,w+8,fs*1.24);
-    x.fillStyle=t.color||"#e53935";x.fillText(t.text,0,0);
+    x.fillStyle="rgba(255,255,255,.85)";x.fillRect(lx-4,-fs*0.62,w+8,fs*1.24);
+    x.fillStyle=t.color||"#e53935";x.fillText(t.text,lx,0);
     if(t.id===selId){x.strokeStyle="#111";x.lineWidth=2;x.setLineDash([6,4]);
-      x.strokeRect(-6,-fs*0.7,w+12,fs*1.4);x.setLineDash([]);
-      if(r.w<2000){ /* on-screen resize handle (not in PDF) */
+      x.strokeRect(lx-6,-fs*0.7,w+12,fs*1.4);x.setLineDash([]);
+      if(r.w<2000){
         x.fillStyle="#fff";x.strokeStyle="#111";
-        x.beginPath();x.rect(w-3,fs*0.7-9,18,18);x.fill();x.stroke();
+        x.beginPath();x.rect(lx+w-3,fs*0.7-9,18,18);x.fill();x.stroke();
       }}
     x.restore();
   }
@@ -823,10 +832,10 @@ function textHit(a,n){
   const r=planRect();if(!r)return null;
   return [...(a.texts||[])].reverse().find(t=>{
     const b=textBox(mctx,t,r);
-    const dx=(r.x+n[0]*r.w)-b.px,dy=(r.y+n[1]*r.h)-b.py;
+    const dx=(r.x+n[0]*r.w)-b.cx,dy=(r.y+n[1]*r.h)-b.cy;
     const rad=-(t.rot||0)*Math.PI/180;
     const lx=dx*Math.cos(rad)-dy*Math.sin(rad),ly=dx*Math.sin(rad)+dy*Math.cos(rad);
-    return lx>=-8&&lx<=b.w+8&&Math.abs(ly)<=b.fs*0.8;
+    return lx>=b.lx-8&&lx<=b.lx+b.w+8&&Math.abs(ly)<=b.fs*0.8;
   });
 }
 function shapeHandles(s){
@@ -867,10 +876,12 @@ mc.addEventListener("pointerdown",e=>{
   const p=evtPos(e),n=toNorm(p);if(!n)return;
   const selT0=(a.texts||[]).find(t=>t.id===selTextId);
   if(selT0){
-    const r1=planRect();const b=textBox(mctx,selT0,r1);
-    const hx=(b.px+b.w+6-r1.x)/r1.w,hy=selT0.y+(b.fs*0.7)/r1.h;
-    if(Math.hypot((hx-n[0])*r1.w,(hy-n[1])*r1.h)<30){
-      dragState={kind:"resizeText",id:selT0.id,startY:n[1],startX:n[0],size0:selT0.size||20,moved:false,orig:snapshot()};
+    const r1=planRect();const hp=textHandlePos(selT0,r1);
+    const px=r1.x+n[0]*r1.w,py=r1.y+n[1]*r1.h;
+    if(Math.hypot(hp.x-px,hp.y-py)<34){
+      dragState={kind:"resizeText",id:selT0.id,
+        d0:Math.max(20,Math.hypot(px-hp.b.cx,py-hp.b.cy)),
+        size0:selT0.size||20,moved:false,orig:snapshot()};
       drawMarkup();return;
     }
   }
@@ -965,9 +976,9 @@ mc.addEventListener("pointermove",e=>{
     dragState.last=n;dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="resizeText"){
     const a=cur();const t=(a.texts||[]).find(x=>x.id===dragState.id);if(!t)return;
-    const r=planRect();
-    const d=((n[0]-dragState.startX)*r.w+(n[1]-dragState.startY)*r.h)/2;
-    t.size=Math.max(10,Math.min(60,Math.round(dragState.size0+d*700/r.w/3)));
+    const r=planRect();const b=textBox(mctx,t,r);
+    const d=Math.hypot((r.x+n[0]*r.w)-b.cx,(r.y+n[1]*r.h)-b.cy);
+    t.size=Math.max(10,Math.min(60,Math.round(dragState.size0*d/dragState.d0)));
     ensureOption($("textSize"),t.size);$("textSizeVal").textContent="— "+t.size;
     dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="pan"){
@@ -1314,8 +1325,12 @@ $("btnResetLayout").onclick=async()=>{const a=cur();if(!a)return;a.report.layout
 let pvDrag=null;
 function pvPos(e){const b=pc.getBoundingClientRect();
   return{x:(e.clientX-b.left)*pc.width/b.width,y:(e.clientY-b.top)*pc.height/b.height};}
+$("lockLayout").addEventListener("change",()=>{
+  pc.style.touchAction=$("lockLayout").checked?"auto":"none";
+});
+pc.style.touchAction="auto";
 pc.addEventListener("pointerdown",e=>{
-  if(reportPage!==0||!cur())return;
+  if(reportPage!==0||!cur()||$("lockLayout").checked)return;
   try{pc.setPointerCapture(e.pointerId);}catch(_){}
   const p=pvPos(e);
   const sel=previewRegions.find(r=>r.key===selRegionKey);
