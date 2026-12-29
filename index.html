@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.6.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.6.1</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.6.0</summary>
+    <summary>Changelog — v2.6.1</summary>
+    <p><b>v2.6.1 — 2026-12-29</b><br>Text tool touch fixed: text placed only on clean tap; drag pans and pinch zooms without creating texts, pinch cancels accidental moves.</p>
     <p><b>v2.6.0 — 2026-12-29</b><br>Text links to its hatch shape as one: moving or resizing the shape carries the date text with it, so it stays in place on the plan and in the PDF at any zoom.</p>
     <p><b>v2.5.2 — 2026-12-29</b><br>Colour-code row removed from the report table.</p>
     <p><b>v2.5.1 — 2026-12-29</b><br>Polygon pinch zoom fixed: points are added on tap-release only, so two-finger pinch zooms without dropping shape points; dragging one finger pans.</p>
@@ -833,6 +834,11 @@ mc.addEventListener("pointerdown",e=>{
     const p=[...pointers.values()];
     pinchState={d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y),k:view.k,tx:view.tx,ty:view.ty,
       cx:(p[0].x+p[1].x)/2,cy:(p[0].y+p[1].y)/2};
+    if(dragState&&dragState.orig){
+      try{const snap=JSON.parse(dragState.orig);
+        if(Array.isArray(snap))a.shapes=snap;else{a.shapes=snap.shapes||[];a.texts=snap.texts||[];}
+      }catch(_){}
+    }
     dragState=null;draft=null;drawMarkup();return;
   }
   const p=evtPos(e),n=toNorm(p);if(!n)return;
@@ -852,21 +858,8 @@ mc.addEventListener("pointerdown",e=>{
     if(hd){dragState={kind:"resize",id:selS0.id,handle:hd.id,moved:false,orig:snapshot()};drawMarkup();return;}
   }
   if(tool==="text"){
-    const txt=$("textInput").value.trim()||fmtDate(todayStr());
-    pushUndo();
-    a.texts=a.texts||[];
-    const t={id:uid(),x:clamp01(n[0]),y:clamp01(n[1]),text:txt,size:+$("textSize").value,color:curColor};
-    /* link to the shape it sits on/nearest, so text + hatch move as one */
-    let best=null,bd=1e9;
-    for(const sh of a.shapes){
-      const pts=sh.type==="rect"?rectPts(sh):sh.pts;
-      const cx=pts.reduce((v,q)=>v+q[0],0)/pts.length,cy=pts.reduce((v,q)=>v+q[1],0)/pts.length;
-      const d=Math.hypot(cx-t.x,cy-t.y);
-      if(d<bd){bd=d;best=sh;}
-    }
-    if(best&&bd<0.35)t.shapeId=best.id;
-    a.texts.push(t);selTextId=t.id;selShapeId=null;
-    save();drawMarkup();return;
+    dragState={kind:"textPending",n:[clamp01(n[0]),clamp01(n[1])],start:p};
+    return;
   }
   if(tool==="rect"||tool==="square"){
     draft={id:"draft",type:"rect",pts:[[clamp01(n[0]),clamp01(n[1])],[clamp01(n[0]),clamp01(n[1])]],
@@ -899,7 +892,7 @@ mc.addEventListener("pointermove",e=>{
   }
   if(!dragState)return;
   const p=evtPos(e),n=toNorm(p);if(!n)return;
-  if(dragState.kind==="polyPending"){
+  if(dragState.kind==="polyPending"||dragState.kind==="textPending"){
     if(Math.hypot(p.x-dragState.start.x,p.y-dragState.start.y)>14)
       dragState={kind:"pan",last:p};
     return;
@@ -964,6 +957,23 @@ async function endPointer(e){
   if(pointers.size<2)pinchState=null;
   if(!dragState)return;
   const a=cur();
+  if(dragState.kind==="textPending"&&a){
+    const n=dragState.n;dragState=null;
+    const txt=$("textInput").value.trim()||fmtDate(todayStr());
+    pushUndo();
+    a.texts=a.texts||[];
+    const t={id:uid(),x:n[0],y:n[1],text:txt,size:+$("textSize").value,color:curColor};
+    let best=null,bd=1e9;
+    for(const sh of a.shapes){
+      const pts=sh.type==="rect"?rectPts(sh):sh.pts;
+      const cx=pts.reduce((v,q)=>v+q[0],0)/pts.length,cy=pts.reduce((v,q)=>v+q[1],0)/pts.length;
+      const d=Math.hypot(cx-t.x,cy-t.y);
+      if(d<bd){bd=d;best=sh;}
+    }
+    if(best&&bd<0.35)t.shapeId=best.id;
+    a.texts.push(t);selTextId=t.id;selShapeId=null;syncTextRow();
+    await save();drawMarkup();return;
+  }
   if(dragState.kind==="polyPending"&&a){
     polyDraft.push(dragState.n);
     $("btnFinishPoly").classList.toggle("hidden",polyDraft.length<3);
