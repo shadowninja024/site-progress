@@ -47,6 +47,7 @@ label{font-size:13px;font-weight:600;color:var(--mut);display:block;margin:10px 
 .swatch.on{box-shadow:0 0 0 3px var(--ink)}
 input[type=color]{width:52px;height:44px;padding:3px;flex:0 0 auto}
 canvas.board{width:100%;display:block;background:#212121;border-radius:12px;touch-action:none}
+#pvWrap{overflow:auto;max-height:82vh;border-radius:8px}
 canvas.preview{width:100%;display:block;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .listrow{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff}
 .listrow.sel{border-color:var(--teal2);box-shadow:0 0 0 2px #d4d4d4}
@@ -77,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.0.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.1.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -113,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.0.0</summary>
+    <summary>Changelog — v2.1.0</summary>
+    <p><b>v2.1.0 — 2026-12-29</b><br>Hatch size slider in Markup: resize the hatch spacing for the selected shape and new shapes; PDF uses the same size. Preview zoom buttons + Ctrl/mouse-wheel zoom only the PDF preview on PC (not the whole site); same for the plan in Markup.</p>
     <p><b>v2.0.0 — 2026-12-29</b><br>Shared storage: activities, plans, markup, table and photos now sync to the server (Vercel Blob), so site people see the same data on any phone/laptop — no PIN, anyone with the link can view/add/edit. Data also stays cached on the phone for offline use, and existing phone data uploads automatically on first visit. New black/grey/light colour theme for the site and PDF (no cyan).</p>
     <p><b>v1.0.1 — 2026-12-28</b><br>Removed the data-storage notice from the home screen.</p>
     <p><b>v1.0.0 — 2026-12-28</b><br>
@@ -153,6 +155,10 @@ input[type=range]{padding:0}
       <button data-fill="transparent">Transparent</button>
       <button data-fill="hatch" class="on">Hatch ▨</button>
       <button data-fill="solid">Solid</button>
+    </div>
+    <div id="hatchRow">
+      <label for="hatchSize">Hatch size <span id="hatchVal"></span></label>
+      <input type="range" id="hatchSize" min="5" max="40" step="1" value="13">
     </div>
     <div class="toolbar">
       <button id="btnFinishPoly" class="primary hidden">✓ Finish polygon</button>
@@ -230,9 +236,12 @@ input[type=range]{padding:0}
       <button id="btnPrevPage">‹ Page</button>
       <button id="pageLabel" disabled>Page 1 / 1</button>
       <button id="btnNextPage">Page ›</button>
+      <button id="btnPvZoomOut" title="Zoom out preview">−</button>
+      <button id="btnPvZoomFit" title="Fit preview">Fit</button>
+      <button id="btnPvZoomIn" title="Zoom in preview">＋</button>
     </div>
-    <canvas id="previewCanvas" class="preview"></canvas>
-    <p class="hint">Drag the plan or a photo on the preview to move it. Drag its bottom-right corner (or use the slider) to resize. Layout is saved for this activity.</p>
+    <div id="pvWrap"><canvas id="previewCanvas" class="preview"></canvas></div>
+    <p class="hint">Zoom buttons or Ctrl + mouse wheel zoom only this preview (not the whole site). Drag the plan or a photo on the preview to move it. Drag its bottom-right corner (or use the slider) to resize. Layout is saved for this activity.</p>
     <label for="imgSize">Selected image size</label>
     <input type="range" id="imgSize" min="40" max="220" value="100">
     <div class="btnrow">
@@ -507,7 +516,7 @@ function switchTab(tab){
 
 /* ============ MARKUP ============ */
 const PRESETS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#5e35b1","#6d4c41"];
-let tool="select", curColor="#e53935", curFill="hatch", selShapeId=null;
+let tool="select", curColor="#e53935", curFill="hatch", curHatch=13, selShapeId=null;
 let undoStack=[], draft=null, polyDraft=[];
 let view={k:1,tx:0,ty:0};
 const mc=$("markupCanvas"), mctx=mc.getContext("2d");
@@ -528,7 +537,7 @@ let planImg=null;
 function applyToSelected(){
   const a=cur();if(!a||!selShapeId)return;
   const s=a.shapes.find(x=>x.id===selShapeId);if(!s)return;
-  s.color=curColor;s.fill=curFill;save();drawMarkup();renderShapeList();
+  s.color=curColor;s.fill=curFill;s.hatchGap=curHatch;save();drawMarkup();renderShapeList();
 }
 document.querySelectorAll("#toolBar button").forEach(b=>b.onclick=()=>{
   tool=b.dataset.tool;
@@ -539,8 +548,24 @@ document.querySelectorAll("#toolBar button").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("#fillBar button").forEach(b=>b.onclick=()=>{
   curFill=b.dataset.fill;
   document.querySelectorAll("#fillBar button").forEach(x=>x.classList.toggle("on",x===b));
+  syncHatchUI();
   applyToSelected();
 });
+function syncHatchUI(){
+  $("hatchSize").value=curHatch;
+  $("hatchVal").textContent="— "+curHatch;
+  $("hatchRow").style.display=curFill==="hatch"?"":"none";
+}
+$("hatchSize").oninput=e=>{
+  curHatch=+e.target.value;
+  $("hatchVal").textContent="— "+curHatch;
+  const a=cur();
+  if(a&&selShapeId){
+    const sh=a.shapes.find(x=>x.id===selShapeId);
+    if(sh&&sh.fill==="hatch"){sh.hatchGap=curHatch;save();drawMarkup();}
+  }
+};
+syncHatchUI();
 $("btnZoomIn").onclick=()=>{view.k=Math.min(6,view.k*1.3);drawMarkup();};
 $("btnZoomOut").onclick=()=>{view.k=Math.max(.5,view.k/1.3);drawMarkup();};
 $("btnZoomFit").onclick=()=>{view={k:1,tx:0,ty:0};drawMarkup();};
@@ -597,7 +622,7 @@ function drawShape(x,s,r,opts){
   if(s.fill==="hatch"){
     x.save();shapePath(x,pts,r);x.clip();
     x.strokeStyle=s.color;x.globalAlpha=0.75;x.lineWidth=Math.max(1.4,(opts.lineScale||1)*1.6);
-    const gap=13*(opts.lineScale||1);
+    const gap=(s.hatchGap||13)*(opts.lineScale||1);
     const minx=r.x+Math.min(...pts.map(p=>p[0]))*r.w,maxx=r.x+Math.max(...pts.map(p=>p[0]))*r.w;
     const miny=r.y+Math.min(...pts.map(p=>p[1]))*r.h,maxy=r.y+Math.max(...pts.map(p=>p[1]))*r.h;
     x.beginPath();
@@ -650,7 +675,7 @@ function renderShapeList(){
     d.innerHTML='<span class="chip" style="background:'+esc(s.color)+'"></span><div class="grow"><b>'+esc(fmtDate(s.date))+"</b>"+
       (s.label?" — "+esc(s.label):"")+' <span style="color:var(--mut)">('+esc(s.type==="rect"?"rectangle":"polygon")+", "+esc(s.fill)+")</span></div>"+
       '<button data-del class="danger">Delete</button>';
-    d.onclick=()=>{selShapeId=s.id;drawMarkup();renderShapeList();mc.scrollIntoView({behavior:"smooth",block:"center"});};
+    d.onclick=()=>{selShapeId=s.id;curHatch=s.hatchGap||13;syncHatchUI();drawMarkup();renderShapeList();mc.scrollIntoView({behavior:"smooth",block:"center"});};
     d.querySelector("[data-del]").onclick=async ev=>{ev.stopPropagation();pushUndo();a.shapes=a.shapes.filter(x=>x.id!==s.id);if(selShapeId===s.id)selShapeId=null;await save();drawMarkup();renderShapeList();};
     box.appendChild(d);
   });
@@ -681,7 +706,7 @@ mc.addEventListener("pointerdown",e=>{
   const p=evtPos(e),n=toNorm(p);if(!n)return;
   if(tool==="rect"||tool==="square"){
     draft={id:"draft",type:"rect",pts:[[clamp01(n[0]),clamp01(n[1])],[clamp01(n[0]),clamp01(n[1])]],
-      color:curColor,fill:curFill,date:$("shapeDate").value||todayStr(),label:$("shapeLabel").value.trim()};
+      color:curColor,fill:curFill,hatchGap:curHatch,date:$("shapeDate").value||todayStr(),label:$("shapeLabel").value.trim()};
     dragState={kind:"draw",start:n};
   }else if(tool==="poly"){
     polyDraft.push([clamp01(n[0]),clamp01(n[1])]);
@@ -689,7 +714,7 @@ mc.addEventListener("pointerdown",e=>{
     drawMarkup();
   }else{ /* select */
     const hit=[...a.shapes].reverse().find(s=>pointInShape(s,n));
-    if(hit){selShapeId=hit.id;dragState={kind:"move",id:hit.id,last:n,moved:false,orig:JSON.stringify(a.shapes)};}
+    if(hit){selShapeId=hit.id;curHatch=hit.hatchGap||13;syncHatchUI();dragState={kind:"move",id:hit.id,last:n,moved:false,orig:JSON.stringify(a.shapes)};}
     else{selShapeId=null;dragState={kind:"pan",last:p};}
     drawMarkup();renderShapeList();
   }
@@ -758,7 +783,7 @@ mc.addEventListener("pointercancel",endPointer);
 $("btnFinishPoly").onclick=async()=>{
   const a=cur();if(!a||polyDraft.length<3)return;
   pushUndo();
-  const s={id:uid(),type:"poly",pts:polyDraft,color:curColor,fill:curFill,
+  const s={id:uid(),type:"poly",pts:polyDraft,color:curColor,fill:curFill,hatchGap:curHatch,
     date:$("shapeDate").value||todayStr(),label:$("shapeLabel").value.trim()};
   a.shapes.push(s);selShapeId=s.id;polyDraft=[];
   $("btnFinishPoly").classList.add("hidden");$("shapeLabel").value="";
@@ -1089,6 +1114,36 @@ pc.addEventListener("pointermove",e=>{
 async function pvEnd(){if(pvDrag){pvDrag=null;await save();renderPreview();}}
 pc.addEventListener("pointerup",pvEnd);
 pc.addEventListener("pointercancel",pvEnd);
+/* preview zoom: buttons + Ctrl/wheel (trackpad pinch) zoom ONLY the preview, not the site */
+let pvZoom=1;
+function setPvZoom(z,cx,cy){
+  const wrap=$("pvWrap"),old=pvZoom;
+  pvZoom=Math.max(1,Math.min(4,z));
+  pc.style.width=(pvZoom*100)+"%";
+  if(cx!=null&&old!==pvZoom){
+    const r=wrap.getBoundingClientRect();
+    const px=cx-r.left+wrap.scrollLeft, py=cy-r.top+wrap.scrollTop;
+    wrap.scrollLeft=px*pvZoom/old-(cx-r.left);
+    wrap.scrollTop=py*pvZoom/old-(cy-r.top);
+  }
+}
+$("btnPvZoomIn").onclick=()=>setPvZoom(pvZoom*1.3);
+$("btnPvZoomOut").onclick=()=>setPvZoom(pvZoom/1.3);
+$("btnPvZoomFit").onclick=()=>setPvZoom(1);
+$("pvWrap").addEventListener("wheel",e=>{
+  if(e.ctrlKey||e.metaKey){
+    e.preventDefault();
+    setPvZoom(pvZoom*(e.deltaY<0?1.12:1/1.12),e.clientX,e.clientY);
+  }
+},{passive:false});
+/* markup plan: Ctrl/wheel zooms the plan only, not the site */
+mc.addEventListener("wheel",e=>{
+  if(e.ctrlKey||e.metaKey){
+    e.preventDefault();
+    view.k=Math.max(.5,Math.min(6,view.k*(e.deltaY<0?1.12:1/1.12)));
+    drawMarkup();
+  }
+},{passive:false});
 
 /* ============ PDF export (hand-written, JPEG pages) ============ */
 async function buildPdfBlob(){
