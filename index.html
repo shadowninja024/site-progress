@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.5.2</span></h1>
+  <h1>Site Progress<span class="badge">v2.6.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.5.2</summary>
+    <summary>Changelog — v2.6.0</summary>
+    <p><b>v2.6.0 — 2026-12-29</b><br>Text links to its hatch shape as one: moving or resizing the shape carries the date text with it, so it stays in place on the plan and in the PDF at any zoom.</p>
     <p><b>v2.5.2 — 2026-12-29</b><br>Colour-code row removed from the report table.</p>
     <p><b>v2.5.1 — 2026-12-29</b><br>Polygon pinch zoom fixed: points are added on tap-release only, so two-finger pinch zooms without dropping shape points; dragging one finger pans.</p>
     <p><b>v2.5.0 — 2026-12-29</b><br>Text resize + align: drag the white corner handle on selected text to resize on screen, Left/Center/Right align buttons, text controls stay visible while text is selected.</p>
@@ -526,6 +527,16 @@ function openActivity(id){
   $("shapeDate").value=todayStr();$("eDate").value=todayStr();$("photoDate").value=todayStr();
   if(!$("rDate").value)$("rDate").value=todayStr();
   $("rHeading").value=a.report.heading||"";$("rBy").value=a.report.preparedBy||"";
+  /* link existing unlinked texts to nearest shape */
+  for(const t of (a.texts||[]))if(!t.shapeId){
+    let best=null,bd=1e9;
+    for(const sh of a.shapes){
+      const pts=sh.type==="rect"?sh.pts:sh.pts;
+      const cx=pts.reduce((v,q)=>v+q[0],0)/pts.length,cy=pts.reduce((v,q)=>v+q[1],0)/pts.length;
+      const d=Math.hypot(cx-t.x,cy-t.y);if(d<bd){bd=d;best=sh;}
+    }
+    if(best&&bd<0.35)t.shapeId=best.id;
+  }
   selShapeId=null;selTextId=null;undoStack=loadUndo();draft=null;polyDraft=[];view={k:1,tx:0,ty:0};
   switchTab("markup");window.scrollTo(0,0);
 }
@@ -845,6 +856,15 @@ mc.addEventListener("pointerdown",e=>{
     pushUndo();
     a.texts=a.texts||[];
     const t={id:uid(),x:clamp01(n[0]),y:clamp01(n[1]),text:txt,size:+$("textSize").value,color:curColor};
+    /* link to the shape it sits on/nearest, so text + hatch move as one */
+    let best=null,bd=1e9;
+    for(const sh of a.shapes){
+      const pts=sh.type==="rect"?rectPts(sh):sh.pts;
+      const cx=pts.reduce((v,q)=>v+q[0],0)/pts.length,cy=pts.reduce((v,q)=>v+q[1],0)/pts.length;
+      const d=Math.hypot(cx-t.x,cy-t.y);
+      if(d<bd){bd=d;best=sh;}
+    }
+    if(best&&bd<0.35)t.shapeId=best.id;
     a.texts.push(t);selTextId=t.id;selShapeId=null;
     save();drawMarkup();return;
   }
@@ -901,6 +921,7 @@ mc.addEventListener("pointermove",e=>{
     const miny=Math.min(...pts.map(q=>q[1])),maxy=Math.max(...pts.map(q=>q[1]));
     const cdx=Math.max(-minx,Math.min(1-maxx,dx)),cdy=Math.max(-miny,Math.min(1-maxy,dy));
     s.pts=s.pts.map(q=>[q[0]+cdx,q[1]+cdy]);
+    for(const t of (a.texts||[]))if(t.shapeId===s.id){t.x=clamp01(t.x+cdx);t.y=clamp01(t.y+cdy);}
     dragState.last=n;dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="resize"){
     const a=cur();const s=a.shapes.find(x=>x.id===dragState.id);if(!s)return;
@@ -910,11 +931,16 @@ mc.addEventListener("pointermove",e=>{
       if(s.pts[i])s.pts[i]=[ex,ey];
     }else{
       let[x1,y1]=s.pts[0],[x2,y2]=s.pts[1];const h=dragState.handle;
+      const ox1=x1,oy1=y1,ox2=x2,oy2=y2;
       if(h.includes("w"))x1=Math.min(ex,x2-MIN);
       if(h.includes("e"))x2=Math.max(ex,x1+MIN);
       if(h.includes("n"))y1=Math.min(ey,y2-MIN);
       if(h.includes("s"))y2=Math.max(ey,y1+MIN);
       s.pts=[[x1,y1],[x2,y2]];
+      for(const t of (a.texts||[]))if(t.shapeId===s.id){
+        if(ox2>ox1)t.x=clamp01(x1+(t.x-ox1)*(x2-x1)/(ox2-ox1));
+        if(oy2>oy1)t.y=clamp01(y1+(t.y-oy1)*(y2-y1)/(oy2-oy1));
+      }
     }
     dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="moveText"){
