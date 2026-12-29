@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.1.1</span></h1>
+  <h1>Site Progress<span class="badge">v2.2.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.1.1</summary>
+    <summary>Changelog — v2.2.0</summary>
+    <p><b>v2.2.0 — 2026-12-29</b><br>On-screen shape resize: select a shape and drag its white handles — sides resize horizontal/vertical, corners diagonal, polygon corners drag freely.</p>
     <p><b>v2.1.1 — 2026-12-29</b><br>Colour-code legend moved into the table as its last row; removed from below the plan.</p>
     <p><b>v2.1.0 — 2026-12-29</b><br>Hatch size slider in Markup: resize the hatch spacing for the selected shape and new shapes; PDF uses the same size. Preview zoom buttons + Ctrl/mouse-wheel zoom only the PDF preview on PC (not the whole site); same for the plan in Markup.</p>
     <p><b>v2.0.0 — 2026-12-29</b><br>Shared storage: activities, plans, markup, table and photos now sync to the server (Vercel Blob), so site people see the same data on any phone/laptop — no PIN, anyone with the link can view/add/edit. Data also stays cached on the phone for offline use, and existing phone data uploads automatically on first visit. New black/grey/light colour theme for the site and PDF (no cyan).</p>
@@ -170,7 +171,7 @@ input[type=range]{padding:0}
       <button id="btnZoomIn">＋</button>
     </div>
     <canvas id="markupCanvas" class="board"></canvas>
-    <p class="hint">Draw with your finger on the plan. Polygon: tap each corner, then <b>Finish polygon</b>. Select mode: drag a shape to move it, drag empty area to pan. Pinch to zoom.</p>
+    <p class="hint">Draw with your finger on the plan. Polygon: tap each corner, then <b>Finish polygon</b>. Select mode: drag a shape to move it, drag its white handles to resize (side = horizontal/vertical, corner = diagonal; polygon corners drag freely), drag empty area to pan. Pinch to zoom.</p>
     <div class="btnrow">
       <button id="btnChangePlan">Change / upload plan (image or PDF)</button>
       <input type="file" id="changePlanFile" accept="image/*,.pdf,application/pdf" class="hidden">
@@ -659,6 +660,14 @@ async function drawMarkup(){
   mctx.fillStyle="#fff";mctx.fillRect(r.x,r.y,r.w,r.h);
   mctx.drawImage(planImg,r.x,r.y,r.w,r.h);
   for(const s of a.shapes)drawShape(mctx,s,r,{selected:s.id===selShapeId});
+  const selS=a.shapes.find(s=>s.id===selShapeId);
+  if(selS&&tool==="select"){
+    for(const hd of shapeHandles(selS)){
+      const hx=r.x+hd.x*r.w,hy=r.y+hd.y*r.h;
+      mctx.fillStyle="#fff";mctx.strokeStyle="#111";mctx.lineWidth=2;
+      mctx.beginPath();mctx.rect(hx-8,hy-8,16,16);mctx.fill();mctx.stroke();
+    }
+  }
   if(draft)drawShape(mctx,draft,r,{});
   if(polyDraft.length){
     mctx.strokeStyle=curColor;mctx.lineWidth=2.6;mctx.beginPath();
@@ -680,6 +689,13 @@ function renderShapeList(){
     d.querySelector("[data-del]").onclick=async ev=>{ev.stopPropagation();pushUndo();a.shapes=a.shapes.filter(x=>x.id!==s.id);if(selShapeId===s.id)selShapeId=null;await save();drawMarkup();renderShapeList();};
     box.appendChild(d);
   });
+}
+function shapeHandles(s){
+  if(s.type!=="rect")return s.pts.map((q,i)=>({id:"v"+i,x:q[0],y:q[1]}));
+  const[a,b]=s.pts,mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+  return[{id:"nw",x:a[0],y:a[1]},{id:"n",x:mx,y:a[1]},{id:"ne",x:b[0],y:a[1]},
+         {id:"e",x:b[0],y:my},{id:"se",x:b[0],y:b[1]},{id:"s",x:mx,y:b[1]},
+         {id:"sw",x:a[0],y:b[1]},{id:"w",x:a[0],y:my}];
 }
 /* pointer handling */
 const pointers=new Map();let dragState=null,pinchState=null;
@@ -714,6 +730,12 @@ mc.addEventListener("pointerdown",e=>{
     $("btnFinishPoly").classList.toggle("hidden",polyDraft.length<3);
     drawMarkup();
   }else{ /* select */
+    const selS=a.shapes.find(s=>s.id===selShapeId);
+    if(selS){
+      const r=planRect();
+      const hd=shapeHandles(selS).find(h=>Math.hypot((h.x-n[0])*r.w,(h.y-n[1])*r.h)<26);
+      if(hd){dragState={kind:"resize",id:selS.id,handle:hd.id,moved:false,orig:JSON.stringify(a.shapes)};drawMarkup();return;}
+    }
     const hit=[...a.shapes].reverse().find(s=>pointInShape(s,n));
     if(hit){selShapeId=hit.id;curHatch=hit.hatchGap||13;syncHatchUI();dragState={kind:"move",id:hit.id,last:n,moved:false,orig:JSON.stringify(a.shapes)};}
     else{selShapeId=null;dragState={kind:"pan",last:p};}
@@ -751,6 +773,21 @@ mc.addEventListener("pointermove",e=>{
     const cdx=Math.max(-minx,Math.min(1-maxx,dx)),cdy=Math.max(-miny,Math.min(1-maxy,dy));
     s.pts=s.pts.map(q=>[q[0]+cdx,q[1]+cdy]);
     dragState.last=n;dragState.moved=true;drawMarkup();
+  }else if(dragState.kind==="resize"){
+    const a=cur();const s=a.shapes.find(x=>x.id===dragState.id);if(!s)return;
+    const ex=clamp01(n[0]),ey=clamp01(n[1]),MIN=0.006;
+    if(s.type!=="rect"){
+      const i=+dragState.handle.slice(1);
+      if(s.pts[i])s.pts[i]=[ex,ey];
+    }else{
+      let[x1,y1]=s.pts[0],[x2,y2]=s.pts[1];const h=dragState.handle;
+      if(h.includes("w"))x1=Math.min(ex,x2-MIN);
+      if(h.includes("e"))x2=Math.max(ex,x1+MIN);
+      if(h.includes("n"))y1=Math.min(ey,y2-MIN);
+      if(h.includes("s"))y2=Math.max(ey,y1+MIN);
+      s.pts=[[x1,y1],[x2,y2]];
+    }
+    dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="pan"){
     view.tx+=p.x-dragState.last.x;view.ty+=p.y-dragState.last.y;
     dragState.last=p;drawMarkup();
@@ -773,7 +810,7 @@ async function endPointer(e){
       await save();renderShapeList();
     }
     draft=null;drawMarkup();
-  }else if(dragState.kind==="move"&&dragState.moved&&a){
+  }else if((dragState.kind==="move"||dragState.kind==="resize")&&dragState.moved&&a){
     undoStack.push(dragState.orig);if(undoStack.length>50)undoStack.shift();
     await save();
   }
