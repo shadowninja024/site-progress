@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.4.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.5.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.4.0</summary>
+    <summary>Changelog — v2.5.0</summary>
+    <p><b>v2.5.0 — 2026-12-29</b><br>Text resize + align: drag the white corner handle on selected text to resize on screen, Left/Center/Right align buttons, text controls stay visible while text is selected.</p>
     <p><b>v2.4.0 — 2026-12-29</b><br>Email PDF to management: recipient saved, direct server send once Brevo key is set in Vercel; until then opens share/mail app with the PDF.</p>
     <p><b>v2.3.0 — 2026-12-29</b><br>Text tool: type a date/text, tap on the plan to place it (e.g. above the hatch), drag to move, size slider, colour follows selected colour, shows in report/PDF, undo covers it.</p>
     <p><b>v2.2.3 — 2026-12-29</b><br>Undo fixed and stronger: history saved per activity (works after refresh/reopen), covers colour/fill/hatch changes too, Ctrl+Z on PC.</p>
@@ -168,7 +169,13 @@ input[type=range]{padding:0}
       <label for="textInput">Text — type, then tap on the plan where it should go (e.g. above the hatch)</label>
       <input id="textInput" placeholder="e.g. 29 Dec 2026">
       <label for="textSize">Text size <span id="textSizeVal"></span></label>
-      <input type="range" id="textSize" min="10" max="44" step="1" value="20">
+      <input type="range" id="textSize" min="10" max="60" step="1" value="20">
+      <label>Text align</label>
+      <div class="toolbar" id="alignBar">
+        <button data-align="left" class="on">⬅ Left</button>
+        <button data-align="center">↔ Center</button>
+        <button data-align="right">Right ➡</button>
+      </div>
     </div>
     <div id="hatchRow">
       <label for="hatchSize">Hatch size <span id="hatchVal"></span></label>
@@ -565,9 +572,15 @@ function applyToSelected(){
   if(s.color!==curColor||s.fill!==curFill)pushUndo();
   s.color=curColor;s.fill=curFill;s.hatchGap=curHatch;save();drawMarkup();renderShapeList();
 }
+function syncTextRow(){
+  $("textRow").classList.toggle("hidden",!(tool==="text"||selTextId));
+  const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
+  const al=t?(t.align||"left"):"left";
+  document.querySelectorAll("#alignBar button").forEach(b=>b.classList.toggle("on",b.dataset.align===al));
+}
 function setTool(t){
   tool=t;
-  $("textRow").classList.toggle("hidden",t!=="text");
+  syncTextRow();
   if(t==="text"&&!$("textInput").value)$("textInput").value=fmtDate(todayStr());
   document.querySelectorAll("#toolBar button").forEach(x=>x.classList.toggle("on",x.dataset.tool===t));
   if(tool!=="poly"){polyDraft=[];$("btnFinishPoly").classList.add("hidden");}
@@ -584,6 +597,11 @@ $("textSize").oninput=e=>{
   if(t){t.size=+e.target.value;save();drawMarkup();}
 };
 $("textSizeVal").textContent="— "+$("textSize").value;
+document.querySelectorAll("#alignBar button").forEach(b=>b.onclick=()=>{
+  const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
+  if(t){pushUndo();t.align=b.dataset.align;save();drawMarkup();}
+  syncTextRow();
+});
 $("textInput").addEventListener("input",()=>{
   const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
   if(t){t.text=$("textInput").value;save();drawMarkup();}
@@ -744,25 +762,34 @@ function renderShapeList(){
     box.appendChild(d);
   });
 }
+function textBox(x,t,r){
+  const fs=Math.max(9,(t.size||20)*r.w/700);
+  x.font="bold "+Math.round(fs)+"px sans-serif";
+  const w=x.measureText(t.text).width;
+  const ax=r.x+t.x*r.w,py=r.y+t.y*r.h;
+  const px=t.align==="center"?ax-w/2:t.align==="right"?ax-w:ax;
+  return{px,py,w,fs};
+}
 function drawTexts(x,a,r,selId){
   for(const t of (a.texts||[])){
-    const px=r.x+t.x*r.w,py=r.y+t.y*r.h;
-    const fs=Math.max(9,(t.size||20)*r.w/700);
-    x.font="bold "+Math.round(fs)+"px sans-serif";x.textAlign="left";x.textBaseline="middle";
-    const w=x.measureText(t.text).width;
+    const{px,py,w,fs}=textBox(x,t,r);
+    x.textAlign="left";x.textBaseline="middle";
     x.fillStyle="rgba(255,255,255,.85)";x.fillRect(px-4,py-fs*0.62,w+8,fs*1.24);
     x.fillStyle=t.color||"#e53935";x.fillText(t.text,px,py);
     if(t.id===selId){x.strokeStyle="#111";x.lineWidth=2;x.setLineDash([6,4]);
-      x.strokeRect(px-6,py-fs*0.7,w+12,fs*1.4);x.setLineDash([]);}
+      x.strokeRect(px-6,py-fs*0.7,w+12,fs*1.4);x.setLineDash([]);
+      if(r.w<2000){ /* on-screen resize handle (not in PDF) */
+        x.fillStyle="#fff";x.strokeStyle="#111";
+        x.beginPath();x.rect(px+w-3,py+fs*0.7-9,18,18);x.fill();x.stroke();
+      }}
   }
 }
 function textHit(a,n){
   const r=planRect();if(!r)return null;
   return [...(a.texts||[])].reverse().find(t=>{
-    const fs=Math.max(9,(t.size||20)*r.w/700);
-    mctx.font="bold "+Math.round(fs)+"px sans-serif";
-    const w=mctx.measureText(t.text).width/r.w,h=fs*1.4/r.h;
-    return n[0]>=t.x-0.01&&n[0]<=t.x+w+0.01&&Math.abs(n[1]-t.y)<=h/2+0.01;
+    const b=textBox(mctx,t,r);
+    const x0=(b.px-r.x)/r.w,w=b.w/r.w,h=b.fs*1.4/r.h;
+    return n[0]>=x0-0.01&&n[0]<=x0+w+0.01&&Math.abs(n[1]-t.y)<=h/2+0.01;
   });
 }
 function shapeHandles(s){
@@ -796,6 +823,15 @@ mc.addEventListener("pointerdown",e=>{
     dragState=null;draft=null;drawMarkup();return;
   }
   const p=evtPos(e),n=toNorm(p);if(!n)return;
+  const selT0=(a.texts||[]).find(t=>t.id===selTextId);
+  if(selT0){
+    const r1=planRect();const b=textBox(mctx,selT0,r1);
+    const hx=(b.px+b.w+6-r1.x)/r1.w,hy=selT0.y+(b.fs*0.7)/r1.h;
+    if(Math.hypot((hx-n[0])*r1.w,(hy-n[1])*r1.h)<30){
+      dragState={kind:"resizeText",id:selT0.id,startY:n[1],startX:n[0],size0:selT0.size||20,moved:false,orig:snapshot()};
+      drawMarkup();return;
+    }
+  }
   const selS0=a.shapes.find(s=>s.id===selShapeId);
   if(selS0){
     const r0=planRect();
@@ -822,8 +858,8 @@ mc.addEventListener("pointerdown",e=>{
     const th=textHit(a,n);
     if(th){selTextId=th.id;selShapeId=null;$("textInput").value=th.text;$("textSize").value=th.size||20;
       $("textSizeVal").textContent="— "+(th.size||20);
-      dragState={kind:"moveText",id:th.id,last:n,moved:false,orig:snapshot()};drawMarkup();renderShapeList();return;}
-    selTextId=null;
+      dragState={kind:"moveText",id:th.id,last:n,moved:false,orig:snapshot()};syncTextRow();drawMarkup();renderShapeList();return;}
+    selTextId=null;syncTextRow();
     const hit=[...a.shapes].reverse().find(s=>pointInShape(s,n));
     if(hit){selShapeId=hit.id;curHatch=hit.hatchGap||13;syncHatchUI();dragState={kind:"move",id:hit.id,last:n,moved:false,orig:snapshot()};}
     else{selShapeId=null;dragState={kind:"pan",last:p};}
@@ -880,6 +916,13 @@ mc.addEventListener("pointermove",e=>{
     const a=cur();const t=(a.texts||[]).find(x=>x.id===dragState.id);if(!t)return;
     t.x=clamp01(t.x+n[0]-dragState.last[0]);t.y=clamp01(t.y+n[1]-dragState.last[1]);
     dragState.last=n;dragState.moved=true;drawMarkup();
+  }else if(dragState.kind==="resizeText"){
+    const a=cur();const t=(a.texts||[]).find(x=>x.id===dragState.id);if(!t)return;
+    const r=planRect();
+    const d=((n[0]-dragState.startX)*r.w+(n[1]-dragState.startY)*r.h)/2;
+    t.size=Math.max(10,Math.min(60,Math.round(dragState.size0+d*700/r.w/3)));
+    $("textSize").value=t.size;$("textSizeVal").textContent="— "+t.size;
+    dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="pan"){
     view.tx+=p.x-dragState.last.x;view.ty+=p.y-dragState.last.y;
     dragState.last=p;drawMarkup();
@@ -902,7 +945,7 @@ async function endPointer(e){
       await save();renderShapeList();
     }
     draft=null;drawMarkup();
-  }else if((dragState.kind==="move"||dragState.kind==="resize"||dragState.kind==="moveText")&&dragState.moved&&a){
+  }else if((dragState.kind==="move"||dragState.kind==="resize"||dragState.kind==="moveText"||dragState.kind==="resizeText")&&dragState.moved&&a){
     pushUndoSnapshot(dragState.orig);
     await save();
   }
