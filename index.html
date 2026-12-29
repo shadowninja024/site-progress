@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.6.1</span></h1>
+  <h1>Site Progress<span class="badge">v2.6.2</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.6.1</summary>
+    <summary>Changelog — v2.6.2</summary>
+    <p><b>v2.6.2 — 2026-12-29</b><br>All drag sliders replaced with dropdowns: hatch size, text size and report image size.</p>
     <p><b>v2.6.1 — 2026-12-29</b><br>Text tool touch fixed: text placed only on clean tap; drag pans and pinch zooms without creating texts, pinch cancels accidental moves.</p>
     <p><b>v2.6.0 — 2026-12-29</b><br>Text links to its hatch shape as one: moving or resizing the shape carries the date text with it, so it stays in place on the plan and in the PDF at any zoom.</p>
     <p><b>v2.5.2 — 2026-12-29</b><br>Colour-code row removed from the report table.</p>
@@ -173,7 +174,7 @@ input[type=range]{padding:0}
       <label for="textInput">Text — type, then tap on the plan where it should go (e.g. above the hatch)</label>
       <input id="textInput" placeholder="e.g. 29 Dec 2026">
       <label for="textSize">Text size <span id="textSizeVal"></span></label>
-      <input type="range" id="textSize" min="10" max="60" step="1" value="20">
+      <select id="textSize"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20" selected>20</option><option value="24">24</option><option value="28">28</option><option value="32">32</option><option value="40">40</option><option value="48">48</option><option value="60">60</option></select>
       <label>Text align</label>
       <div class="toolbar" id="alignBar">
         <button data-align="left" class="on">⬅ Left</button>
@@ -183,7 +184,7 @@ input[type=range]{padding:0}
     </div>
     <div id="hatchRow">
       <label for="hatchSize">Hatch size <span id="hatchVal"></span></label>
-      <input type="range" id="hatchSize" min="5" max="40" step="1" value="13">
+      <select id="hatchSize"><option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="13" selected>13</option><option value="16">16</option><option value="19">19</option><option value="22">22</option><option value="26">26</option><option value="30">30</option><option value="35">35</option><option value="40">40</option></select>
     </div>
     <div class="toolbar">
       <button id="btnFinishPoly" class="primary hidden">✓ Finish polygon</button>
@@ -268,7 +269,7 @@ input[type=range]{padding:0}
     <div id="pvWrap"><canvas id="previewCanvas" class="preview"></canvas></div>
     <p class="hint">Zoom buttons or Ctrl + mouse wheel zoom only this preview (not the whole site). Drag the plan or a photo on the preview to move it. Drag its bottom-right corner (or use the slider) to resize. Layout is saved for this activity.</p>
     <label for="imgSize">Selected image size</label>
-    <input type="range" id="imgSize" min="40" max="220" value="100">
+    <select id="imgSize"><option value="40">40%</option><option value="60">60%</option><option value="80">80%</option><option value="90">90%</option><option value="100" selected>100%</option><option value="110">110%</option><option value="125">125%</option><option value="150">150%</option><option value="175">175%</option><option value="200">200%</option><option value="220">220%</option></select>
     <div class="btnrow">
       <button id="btnResetLayout">Reset layout</button>
     </div>
@@ -622,13 +623,19 @@ $("textInput").addEventListener("input",()=>{
 });
   applyToSelected();
 });
+function ensureOption(sel,v,suffix){
+  if(![...sel.options].some(o=>+o.value===+v)){
+    const o=document.createElement("option");o.value=v;o.textContent=v+(suffix||"");sel.appendChild(o);
+  }
+  sel.value=v;
+}
 function syncHatchUI(){
-  $("hatchSize").value=curHatch;
+  ensureOption($("hatchSize"),curHatch);
   $("hatchVal").textContent="— "+curHatch;
   $("hatchRow").style.display=curFill==="hatch"?"":"none";
 }
 let hatchUndoArmed=true;
-$("hatchSize").addEventListener("change",()=>{hatchUndoArmed=true;});
+$("hatchSize").addEventListener("change",e=>{hatchUndoArmed=true;$("hatchSize").dispatchEvent(new Event("input"));hatchUndoArmed=true;});
 $("hatchSize").oninput=e=>{
   if(hatchUndoArmed&&selShapeId){pushUndo();hatchUndoArmed=false;}
   curHatch=+e.target.value;
@@ -869,7 +876,7 @@ mc.addEventListener("pointerdown",e=>{
     dragState={kind:"polyPending",n:[clamp01(n[0]),clamp01(n[1])],start:p};
   }else{ /* select */
     const th=textHit(a,n);
-    if(th){selTextId=th.id;selShapeId=null;$("textInput").value=th.text;$("textSize").value=th.size||20;
+    if(th){selTextId=th.id;selShapeId=null;$("textInput").value=th.text;ensureOption($("textSize"),th.size||20);
       $("textSizeVal").textContent="— "+(th.size||20);
       dragState={kind:"moveText",id:th.id,last:n,moved:false,orig:snapshot()};syncTextRow();drawMarkup();renderShapeList();return;}
     selTextId=null;syncTextRow();
@@ -945,7 +952,7 @@ mc.addEventListener("pointermove",e=>{
     const r=planRect();
     const d=((n[0]-dragState.startX)*r.w+(n[1]-dragState.startY)*r.h)/2;
     t.size=Math.max(10,Math.min(60,Math.round(dragState.size0+d*700/r.w/3)));
-    $("textSize").value=t.size;$("textSizeVal").textContent="— "+t.size;
+    ensureOption($("textSize"),t.size);$("textSizeVal").textContent="— "+t.size;
     dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="pan"){
     view.tx+=p.x-dragState.last.x;view.ty+=p.y-dragState.last.y;
@@ -1269,7 +1276,7 @@ async function renderPreview(){
       x.fillText("⤡",r.x+r.w,r.y+r.h+1);
     }
     const lay=cur().report.layout[selRegionKey];
-    if(lay)$("imgSize").value=Math.round(lay.scale*100);
+    if(lay)ensureOption($("imgSize"),Math.round(lay.scale*100),"%");
   }
 }
 $("btnPrevPage").onclick=()=>{reportPage--;renderPreview();};
