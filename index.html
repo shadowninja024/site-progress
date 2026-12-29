@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.5.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.5.1</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.5.0</summary>
+    <summary>Changelog — v2.5.1</summary>
+    <p><b>v2.5.1 — 2026-12-29</b><br>Polygon pinch zoom fixed: points are added on tap-release only, so two-finger pinch zooms without dropping shape points; dragging one finger pans.</p>
     <p><b>v2.5.0 — 2026-12-29</b><br>Text resize + align: drag the white corner handle on selected text to resize on screen, Left/Center/Right align buttons, text controls stay visible while text is selected.</p>
     <p><b>v2.4.0 — 2026-12-29</b><br>Email PDF to management: recipient saved, direct server send once Brevo key is set in Vercel; until then opens share/mail app with the PDF.</p>
     <p><b>v2.3.0 — 2026-12-29</b><br>Text tool: type a date/text, tap on the plan to place it (e.g. above the hatch), drag to move, size slider, colour follows selected colour, shows in report/PDF, undo covers it.</p>
@@ -851,9 +852,7 @@ mc.addEventListener("pointerdown",e=>{
       color:curColor,fill:curFill,hatchGap:curHatch,date:$("shapeDate").value||todayStr(),label:$("shapeLabel").value.trim()};
     dragState={kind:"draw",start:n};
   }else if(tool==="poly"){
-    polyDraft.push([clamp01(n[0]),clamp01(n[1])]);
-    $("btnFinishPoly").classList.toggle("hidden",polyDraft.length<3);
-    drawMarkup();
+    dragState={kind:"polyPending",n:[clamp01(n[0]),clamp01(n[1])],start:p};
   }else{ /* select */
     const th=textHit(a,n);
     if(th){selTextId=th.id;selShapeId=null;$("textInput").value=th.text;$("textSize").value=th.size||20;
@@ -879,6 +878,11 @@ mc.addEventListener("pointermove",e=>{
   }
   if(!dragState)return;
   const p=evtPos(e),n=toNorm(p);if(!n)return;
+  if(dragState.kind==="polyPending"){
+    if(Math.hypot(p.x-dragState.start.x,p.y-dragState.start.y)>14)
+      dragState={kind:"pan",last:p};
+    return;
+  }
   if(dragState.kind==="draw"&&draft){
     let ex=clamp01(n[0]),ey=clamp01(n[1]);
     if(tool==="square"){
@@ -933,6 +937,11 @@ async function endPointer(e){
   if(pointers.size<2)pinchState=null;
   if(!dragState)return;
   const a=cur();
+  if(dragState.kind==="polyPending"&&a){
+    polyDraft.push(dragState.n);
+    $("btnFinishPoly").classList.toggle("hidden",polyDraft.length<3);
+    dragState=null;drawMarkup();return;
+  }
   if(dragState.kind==="draw"&&draft&&a){
     const w=Math.abs(draft.pts[1][0]-draft.pts[0][0]),h=Math.abs(draft.pts[1][1]-draft.pts[0][1]);
     if(w>0.004&&h>0.004){
