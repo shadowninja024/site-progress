@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.6.2</span></h1>
+  <h1>Site Progress<span class="badge">v2.7.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.6.2</summary>
+    <summary>Changelog — v2.7.0</summary>
+    <p><b>v2.7.0 — 2026-12-29</b><br>Text alignment direction: Horizontal / Vertical down / Upside down / Vertical up dropdown for selected and new texts, shown same in PDF.</p>
     <p><b>v2.6.2 — 2026-12-29</b><br>All drag sliders replaced with dropdowns: hatch size, text size and report image size.</p>
     <p><b>v2.6.1 — 2026-12-29</b><br>Text tool touch fixed: text placed only on clean tap; drag pans and pinch zooms without creating texts, pinch cancels accidental moves.</p>
     <p><b>v2.6.0 — 2026-12-29</b><br>Text links to its hatch shape as one: moving or resizing the shape carries the date text with it, so it stays in place on the plan and in the PDF at any zoom.</p>
@@ -181,6 +182,13 @@ input[type=range]{padding:0}
         <button data-align="center">↔ Center</button>
         <button data-align="right">Right ➡</button>
       </div>
+      <label for="textRot">Text direction / rotation</label>
+      <select id="textRot">
+        <option value="0" selected>Horizontal →</option>
+        <option value="90">Vertical ↓</option>
+        <option value="180">Upside down ←</option>
+        <option value="270">Vertical ↑</option>
+      </select>
     </div>
     <div id="hatchRow">
       <label for="hatchSize">Hatch size <span id="hatchVal"></span></label>
@@ -612,6 +620,10 @@ $("textSize").oninput=e=>{
   if(t){t.size=+e.target.value;save();drawMarkup();}
 };
 $("textSizeVal").textContent="— "+$("textSize").value;
+$("textRot").addEventListener("change",()=>{
+  const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
+  if(t){pushUndo();t.rot=+$("textRot").value;save();drawMarkup();}
+});
 document.querySelectorAll("#alignBar button").forEach(b=>b.onclick=()=>{
   const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
   if(t){pushUndo();t.align=b.dataset.align;save();drawMarkup();}
@@ -794,23 +806,27 @@ function textBox(x,t,r){
 function drawTexts(x,a,r,selId){
   for(const t of (a.texts||[])){
     const{px,py,w,fs}=textBox(x,t,r);
+    x.save();x.translate(px,py);x.rotate((t.rot||0)*Math.PI/180);
     x.textAlign="left";x.textBaseline="middle";
-    x.fillStyle="rgba(255,255,255,.85)";x.fillRect(px-4,py-fs*0.62,w+8,fs*1.24);
-    x.fillStyle=t.color||"#e53935";x.fillText(t.text,px,py);
+    x.fillStyle="rgba(255,255,255,.85)";x.fillRect(-4,-fs*0.62,w+8,fs*1.24);
+    x.fillStyle=t.color||"#e53935";x.fillText(t.text,0,0);
     if(t.id===selId){x.strokeStyle="#111";x.lineWidth=2;x.setLineDash([6,4]);
-      x.strokeRect(px-6,py-fs*0.7,w+12,fs*1.4);x.setLineDash([]);
+      x.strokeRect(-6,-fs*0.7,w+12,fs*1.4);x.setLineDash([]);
       if(r.w<2000){ /* on-screen resize handle (not in PDF) */
         x.fillStyle="#fff";x.strokeStyle="#111";
-        x.beginPath();x.rect(px+w-3,py+fs*0.7-9,18,18);x.fill();x.stroke();
+        x.beginPath();x.rect(w-3,fs*0.7-9,18,18);x.fill();x.stroke();
       }}
+    x.restore();
   }
 }
 function textHit(a,n){
   const r=planRect();if(!r)return null;
   return [...(a.texts||[])].reverse().find(t=>{
     const b=textBox(mctx,t,r);
-    const x0=(b.px-r.x)/r.w,w=b.w/r.w,h=b.fs*1.4/r.h;
-    return n[0]>=x0-0.01&&n[0]<=x0+w+0.01&&Math.abs(n[1]-t.y)<=h/2+0.01;
+    const dx=(r.x+n[0]*r.w)-b.px,dy=(r.y+n[1]*r.h)-b.py;
+    const rad=-(t.rot||0)*Math.PI/180;
+    const lx=dx*Math.cos(rad)-dy*Math.sin(rad),ly=dx*Math.sin(rad)+dy*Math.cos(rad);
+    return lx>=-8&&lx<=b.w+8&&Math.abs(ly)<=b.fs*0.8;
   });
 }
 function shapeHandles(s){
@@ -877,7 +893,7 @@ mc.addEventListener("pointerdown",e=>{
   }else{ /* select */
     const th=textHit(a,n);
     if(th){selTextId=th.id;selShapeId=null;$("textInput").value=th.text;ensureOption($("textSize"),th.size||20);
-      $("textSizeVal").textContent="— "+(th.size||20);
+      $("textSizeVal").textContent="— "+(th.size||20);$("textRot").value=th.rot||0;
       dragState={kind:"moveText",id:th.id,last:n,moved:false,orig:snapshot()};syncTextRow();drawMarkup();renderShapeList();return;}
     selTextId=null;syncTextRow();
     const hit=[...a.shapes].reverse().find(s=>pointInShape(s,n));
@@ -969,7 +985,7 @@ async function endPointer(e){
     const txt=$("textInput").value.trim()||fmtDate(todayStr());
     pushUndo();
     a.texts=a.texts||[];
-    const t={id:uid(),x:n[0],y:n[1],text:txt,size:+$("textSize").value,color:curColor};
+    const t={id:uid(),x:n[0],y:n[1],text:txt,size:+$("textSize").value,color:curColor,rot:+$("textRot").value};
     let best=null,bd=1e9;
     for(const sh of a.shapes){
       const pts=sh.type==="rect"?rectPts(sh):sh.pts;
