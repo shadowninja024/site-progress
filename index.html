@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.2.1</span></h1>
+  <h1>Site Progress<span class="badge">v2.2.2</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.2.1</summary>
+    <summary>Changelog — v2.2.2</summary>
+    <p><b>v2.2.2 — 2026-12-29</b><br>Resize handles now show in every tool and right after drawing a shape (auto-switches to Select), so they are always visible to drag.</p>
     <p><b>v2.2.1 — 2026-12-29</b><br>Report table now shows all entries up to the report date (not only that exact day), cumulative per row date.</p>
     <p><b>v2.2.0 — 2026-12-29</b><br>On-screen shape resize: select a shape and drag its white handles — sides resize horizontal/vertical, corners diagonal, polygon corners drag freely.</p>
     <p><b>v2.1.1 — 2026-12-29</b><br>Colour-code legend moved into the table as its last row; removed from below the plan.</p>
@@ -542,12 +543,13 @@ function applyToSelected(){
   const s=a.shapes.find(x=>x.id===selShapeId);if(!s)return;
   s.color=curColor;s.fill=curFill;s.hatchGap=curHatch;save();drawMarkup();renderShapeList();
 }
-document.querySelectorAll("#toolBar button").forEach(b=>b.onclick=()=>{
-  tool=b.dataset.tool;
-  document.querySelectorAll("#toolBar button").forEach(x=>x.classList.toggle("on",x===b));
+function setTool(t){
+  tool=t;
+  document.querySelectorAll("#toolBar button").forEach(x=>x.classList.toggle("on",x.dataset.tool===t));
   if(tool!=="poly"){polyDraft=[];$("btnFinishPoly").classList.add("hidden");}
   drawMarkup();
-});
+}
+document.querySelectorAll("#toolBar button").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
 document.querySelectorAll("#fillBar button").forEach(b=>b.onclick=()=>{
   curFill=b.dataset.fill;
   document.querySelectorAll("#fillBar button").forEach(x=>x.classList.toggle("on",x===b));
@@ -662,11 +664,11 @@ async function drawMarkup(){
   mctx.drawImage(planImg,r.x,r.y,r.w,r.h);
   for(const s of a.shapes)drawShape(mctx,s,r,{selected:s.id===selShapeId});
   const selS=a.shapes.find(s=>s.id===selShapeId);
-  if(selS&&tool==="select"){
+  if(selS){
     for(const hd of shapeHandles(selS)){
       const hx=r.x+hd.x*r.w,hy=r.y+hd.y*r.h;
       mctx.fillStyle="#fff";mctx.strokeStyle="#111";mctx.lineWidth=2;
-      mctx.beginPath();mctx.rect(hx-8,hy-8,16,16);mctx.fill();mctx.stroke();
+      mctx.beginPath();mctx.rect(hx-9,hy-9,18,18);mctx.fill();mctx.stroke();
     }
   }
   if(draft)drawShape(mctx,draft,r,{});
@@ -722,6 +724,12 @@ mc.addEventListener("pointerdown",e=>{
     dragState=null;draft=null;drawMarkup();return;
   }
   const p=evtPos(e),n=toNorm(p);if(!n)return;
+  const selS0=a.shapes.find(s=>s.id===selShapeId);
+  if(selS0){
+    const r0=planRect();
+    const hd=shapeHandles(selS0).find(h=>Math.hypot((h.x-n[0])*r0.w,(h.y-n[1])*r0.h)<30);
+    if(hd){dragState={kind:"resize",id:selS0.id,handle:hd.id,moved:false,orig:JSON.stringify(a.shapes)};drawMarkup();return;}
+  }
   if(tool==="rect"||tool==="square"){
     draft={id:"draft",type:"rect",pts:[[clamp01(n[0]),clamp01(n[1])],[clamp01(n[0]),clamp01(n[1])]],
       color:curColor,fill:curFill,hatchGap:curHatch,date:$("shapeDate").value||todayStr(),label:$("shapeLabel").value.trim()};
@@ -731,12 +739,6 @@ mc.addEventListener("pointerdown",e=>{
     $("btnFinishPoly").classList.toggle("hidden",polyDraft.length<3);
     drawMarkup();
   }else{ /* select */
-    const selS=a.shapes.find(s=>s.id===selShapeId);
-    if(selS){
-      const r=planRect();
-      const hd=shapeHandles(selS).find(h=>Math.hypot((h.x-n[0])*r.w,(h.y-n[1])*r.h)<26);
-      if(hd){dragState={kind:"resize",id:selS.id,handle:hd.id,moved:false,orig:JSON.stringify(a.shapes)};drawMarkup();return;}
-    }
     const hit=[...a.shapes].reverse().find(s=>pointInShape(s,n));
     if(hit){selShapeId=hit.id;curHatch=hit.hatchGap||13;syncHatchUI();dragState={kind:"move",id:hit.id,last:n,moved:false,orig:JSON.stringify(a.shapes)};}
     else{selShapeId=null;dragState={kind:"pan",last:p};}
@@ -807,7 +809,7 @@ async function endPointer(e){
       draft.pts=[[Math.min(draft.pts[0][0],draft.pts[1][0]),Math.min(draft.pts[0][1],draft.pts[1][1])],
                  [Math.max(draft.pts[0][0],draft.pts[1][0]),Math.max(draft.pts[0][1],draft.pts[1][1])]];
       a.shapes.push(draft);selShapeId=draft.id;
-      $("shapeLabel").value="";
+      $("shapeLabel").value="";setTool("select");
       await save();renderShapeList();
     }
     draft=null;drawMarkup();
@@ -824,7 +826,7 @@ $("btnFinishPoly").onclick=async()=>{
   pushUndo();
   const s={id:uid(),type:"poly",pts:polyDraft,color:curColor,fill:curFill,hatchGap:curHatch,
     date:$("shapeDate").value||todayStr(),label:$("shapeLabel").value.trim()};
-  a.shapes.push(s);selShapeId=s.id;polyDraft=[];
+  a.shapes.push(s);selShapeId=s.id;polyDraft=[];setTool("select");
   $("btnFinishPoly").classList.add("hidden");$("shapeLabel").value="";
   await save();drawMarkup();renderShapeList();
 };
