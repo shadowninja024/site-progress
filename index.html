@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.1.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.1.1</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.1.0</summary>
+    <summary>Changelog — v2.1.1</summary>
+    <p><b>v2.1.1 — 2026-12-29</b><br>Colour-code legend moved into the table as its last row; removed from below the plan.</p>
     <p><b>v2.1.0 — 2026-12-29</b><br>Hatch size slider in Markup: resize the hatch spacing for the selected shape and new shapes; PDF uses the same size. Preview zoom buttons + Ctrl/mouse-wheel zoom only the PDF preview on PC (not the whole site); same for the plan in Markup.</p>
     <p><b>v2.0.0 — 2026-12-29</b><br>Shared storage: activities, plans, markup, table and photos now sync to the server (Vercel Blob), so site people see the same data on any phone/laptop — no PIN, anyone with the link can view/add/edit. Data also stays cached on the phone for offline use, and existing phone data uploads automatically on first visit. New black/grey/light colour theme for the site and PDF (no cyan).</p>
     <p><b>v1.0.1 — 2026-12-28</b><br>Removed the data-storage notice from the home screen.</p>
@@ -936,6 +937,31 @@ function drawTable(x,tx,ty,tw,rows,a,date,s){
     });
     y+=rh;
   });
+  /* colour-code legend as a row inside the table */
+  const seen=new Map();
+  a.shapes.filter(sh=>sh.date<=date).sort((p,q)=>p.date.localeCompare(q.date))
+    .forEach(sh=>{const k=sh.date+"|"+sh.color;if(!seen.has(k))seen.set(k,sh);});
+  if(seen.size){
+    x.font=Math.round(19*s)+"px sans-serif";
+    const items=[...seen.values()].map(sh=>({sh,t:fmtDate(sh.date)+(sh.date===date?" (today)":"")}));
+    let lx=tx+10*s,ly=y;
+    const labelW=x.measureText("Colour code:").width+14*s;
+    x.fillStyle="#f5f5f5";x.fillRect(tx,ly,tw,rh);
+    x.fillStyle="#1a1a1a";x.textAlign="left";x.textBaseline="middle";
+    x.fillText("Colour code:",lx,ly+rh/2);lx+=labelW;
+    for(const it of items){
+      const w=28*s+x.measureText(it.t).width+18*s;
+      if(lx+w>tx+tw-8*s&&lx>tx+10*s+labelW){
+        ly+=rh;lx=tx+10*s+labelW;
+        x.fillStyle="#f5f5f5";x.fillRect(tx,ly,tw,rh);
+      }
+      x.fillStyle=it.sh.color;x.fillRect(lx,ly+rh/2-10*s,22*s,20*s);
+      x.strokeStyle="rgba(0,0,0,.3)";x.lineWidth=1;x.strokeRect(lx,ly+rh/2-10*s,22*s,20*s);
+      lx+=28*s;x.fillStyle="#1a1a1a";x.fillText(it.t,lx,ly+rh/2);
+      lx+=x.measureText(it.t).width+18*s;
+    }
+    y=ly+rh;
+  }
   x.strokeStyle="#333333";x.lineWidth=2*s;x.strokeRect(tx,ty,tw,y-ty);
   return y;
 }
@@ -997,20 +1023,7 @@ async function drawPhotoBox(x,box,photo,key,a,s,regions,W,H,idx){
 }
 function drawFooter(x,W,H,a,date,s,pageNum,pageCount){
   const m=W*0.03,fy=H-44*s;
-  x.fillStyle="#1a1a1a";x.font=Math.round(18*s)+"px sans-serif";x.textAlign="left";x.textBaseline="middle";
-  const seen=new Map();
-  a.shapes.filter(sh=>sh.date<=date).sort((p,q)=>p.date.localeCompare(q.date))
-    .forEach(sh=>{const k=sh.date+"|"+sh.color;if(!seen.has(k))seen.set(k,sh);});
-  let lx=m;
-  if(seen.size){x.fillText("Legend:",lx,fy);lx+=x.measureText("Legend:").width+12*s;
-    for(const sh of seen.values()){
-      if(lx>W*0.78)break;
-      x.fillStyle=sh.color;x.fillRect(lx,fy-10*s,22*s,20*s);
-      x.strokeStyle="rgba(0,0,0,.3)";x.lineWidth=1;x.strokeRect(lx,fy-10*s,22*s,20*s);
-      lx+=28*s;x.fillStyle="#1a1a1a";
-      const t=fmtDate(sh.date)+(sh.date===date?" (today)":"");
-      x.fillText(t,lx,fy);lx+=x.measureText(t).width+18*s;
-    }}
+  x.font=Math.round(18*s)+"px sans-serif";x.textBaseline="middle";
   x.textAlign="right";x.fillStyle="#6b6b6b";
   x.fillText("Page "+pageNum+" of "+pageCount,W-m,fy);
 }
