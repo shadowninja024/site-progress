@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.2.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.2.1</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.2.0</summary>
+    <summary>Changelog — v2.2.1</summary>
+    <p><b>v2.2.1 — 2026-12-29</b><br>Report table now shows all entries up to the report date (not only that exact day), cumulative per row date.</p>
     <p><b>v2.2.0 — 2026-12-29</b><br>On-screen shape resize: select a shape and drag its white handles — sides resize horizontal/vertical, corners diagonal, polygon corners drag freely.</p>
     <p><b>v2.1.1 — 2026-12-29</b><br>Colour-code legend moved into the table as its last row; removed from below the plan.</p>
     <p><b>v2.1.0 — 2026-12-29</b><br>Hatch size slider in Markup: resize the hatch spacing for the selected shape and new shapes; PDF uses the same size. Preview zoom buttons + Ctrl/mouse-wheel zoom only the PDF preview on PC (not the whole site); same for the plan in Markup.</p>
@@ -908,7 +909,7 @@ function renderPhotos(){
 let reportPage=0, previewRegions=[], selRegionKey="plan";
 function reportData(){
   const a=cur();const date=$("rDate").value||todayStr();
-  const rows=a.entries.filter(e=>e.date===date).sort((x,y)=>x.item.localeCompare(y.item));
+  const rows=a.entries.filter(e=>e.date<=date).sort((x,y)=>x.date.localeCompare(y.date)||x.item.localeCompare(y.item));
   const photos=$("rAllPhotos").checked?[...a.photos]:a.photos.filter(p=>p.date===date);
   return{a,date,rows,photos};
 }
@@ -957,12 +958,12 @@ function drawTable(x,tx,ty,tw,rows,a,date,s){
   if(!rows.length){
     x.fillStyle="#f5f5f5";x.fillRect(tx,y,tw,rh);
     x.fillStyle="#6b6b6b";x.font=Math.round(20*s)+"px sans-serif";x.textAlign="left";
-    x.fillText("No table entries for this date.",tx+10*s,y+rh/2);y+=rh;
+    x.fillText("No table entries up to this date.",tx+10*s,y+rh/2);y+=rh;
   }
   rows.forEach((e,i)=>{
     x.fillStyle=i%2?"#f0f0f0":"#fff";x.fillRect(tx,y,tw,rh);
     x.strokeStyle="#d9d9d9";x.lineWidth=1;x.strokeRect(tx,y,tw,rh);
-    const vals=[fmtDate(e.date),e.item,fmtQty(+e.qty),e.unit||"",fmtQty(cumulativeUpTo(a,e,date)),e.remarks||""];
+    const vals=[fmtDate(e.date),e.item,fmtQty(+e.qty),e.unit||"",fmtQty(cumulativeUpTo(a,e,e.date)),e.remarks||""];
     cx=tx;x.fillStyle="#1a1a1a";x.font=Math.round(20*s)+"px sans-serif";
     COLS.forEach(([name,f],ci)=>{
       const cw=tw*f;
