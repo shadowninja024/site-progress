@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.8.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.8.1</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.8.0</summary>
+    <summary>Changelog — v2.8.1</summary>
+    <p><b>v2.8.1 — 2026-12-29</b><br>Text max size reduced to 30 (was 60); existing oversized texts shrink to 30.</p>
     <p><b>v2.8.0 — 2026-12-29</b><br>Big text/PDF fix: text rotation around its anchor (no jumping/glitch), resize handle works at any rotation, report layout locked by default so PDF does not move on touch/scroll/zoom.</p>
     <p><b>v2.7.0 — 2026-12-29</b><br>Text alignment direction: Horizontal / Vertical down / Upside down / Vertical up dropdown for selected and new texts, shown same in PDF.</p>
     <p><b>v2.6.2 — 2026-12-29</b><br>All drag sliders replaced with dropdowns: hatch size, text size and report image size.</p>
@@ -176,7 +177,7 @@ input[type=range]{padding:0}
       <label for="textInput">Text — type, then tap on the plan where it should go (e.g. above the hatch)</label>
       <input id="textInput" placeholder="e.g. 29 Dec 2026">
       <label for="textSize">Text size <span id="textSizeVal"></span></label>
-      <select id="textSize"><option value="12">12</option><option value="14">14</option><option value="16">16</option><option value="18">18</option><option value="20" selected>20</option><option value="24">24</option><option value="28">28</option><option value="32">32</option><option value="40">40</option><option value="48">48</option><option value="60">60</option></select>
+      <select id="textSize"><option value="10">10</option><option value="12">12</option><option value="14">14</option><option value="16" selected>16</option><option value="18">18</option><option value="20">20</option><option value="24">24</option><option value="28">28</option><option value="30">30</option></select>
       <label>Text align</label>
       <div class="toolbar" id="alignBar">
         <button data-align="left" class="on">⬅ Left</button>
@@ -539,6 +540,7 @@ function openActivity(id){
   $("shapeDate").value=todayStr();$("eDate").value=todayStr();$("photoDate").value=todayStr();
   if(!$("rDate").value)$("rDate").value=todayStr();
   $("rHeading").value=a.report.heading||"";$("rBy").value=a.report.preparedBy||"";
+  for(const t of (a.texts||[]))if((t.size||20)>30)t.size=30;
   /* link existing unlinked texts to nearest shape */
   for(const t of (a.texts||[]))if(!t.shapeId){
     let best=null,bd=1e9;
@@ -978,7 +980,7 @@ mc.addEventListener("pointermove",e=>{
     const a=cur();const t=(a.texts||[]).find(x=>x.id===dragState.id);if(!t)return;
     const r=planRect();const b=textBox(mctx,t,r);
     const d=Math.hypot((r.x+n[0]*r.w)-b.cx,(r.y+n[1]*r.h)-b.cy);
-    t.size=Math.max(10,Math.min(60,Math.round(dragState.size0*d/dragState.d0)));
+    t.size=Math.max(10,Math.min(30,Math.round(dragState.size0*d/dragState.d0)));
     ensureOption($("textSize"),t.size);$("textSizeVal").textContent="— "+t.size;
     dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="pan"){
