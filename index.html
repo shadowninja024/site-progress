@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.2.3</span></h1>
+  <h1>Site Progress<span class="badge">v2.3.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.2.3</summary>
+    <summary>Changelog — v2.3.0</summary>
+    <p><b>v2.3.0 — 2026-12-29</b><br>Text tool: type a date/text, tap on the plan to place it (e.g. above the hatch), drag to move, size slider, colour follows selected colour, shows in report/PDF, undo covers it.</p>
     <p><b>v2.2.3 — 2026-12-29</b><br>Undo fixed and stronger: history saved per activity (works after refresh/reopen), covers colour/fill/hatch changes too, Ctrl+Z on PC.</p>
     <p><b>v2.2.2 — 2026-12-29</b><br>Resize handles now show in every tool and right after drawing a shape (auto-switches to Select), so they are always visible to drag.</p>
     <p><b>v2.2.1 — 2026-12-29</b><br>Report table now shows all entries up to the report date (not only that exact day), cumulative per row date.</p>
@@ -149,6 +150,7 @@ input[type=range]{padding:0}
       <button data-tool="square">▢ Square</button>
       <button data-tool="poly">⬠ Polygon</button>
       <button data-tool="select" class="on">✥ Select / move</button>
+      <button data-tool="text">T Text</button>
     </div>
     <div class="swatches" id="swatches"></div>
     <div class="grid2">
@@ -160,6 +162,12 @@ input[type=range]{padding:0}
       <button data-fill="transparent">Transparent</button>
       <button data-fill="hatch" class="on">Hatch ▨</button>
       <button data-fill="solid">Solid</button>
+    </div>
+    <div id="textRow" class="hidden">
+      <label for="textInput">Text — type, then tap on the plan where it should go (e.g. above the hatch)</label>
+      <input id="textInput" placeholder="e.g. 29 Dec 2026">
+      <label for="textSize">Text size <span id="textSizeVal"></span></label>
+      <input type="range" id="textSize" min="10" max="44" step="1" value="20">
     </div>
     <div id="hatchRow">
       <label for="hatchSize">Hatch size <span id="hatchVal"></span></label>
@@ -174,7 +182,7 @@ input[type=range]{padding:0}
       <button id="btnZoomIn">＋</button>
     </div>
     <canvas id="markupCanvas" class="board"></canvas>
-    <p class="hint">Draw with your finger on the plan. Polygon: tap each corner, then <b>Finish polygon</b>. Select mode: drag a shape to move it, drag its white handles to resize (side = horizontal/vertical, corner = diagonal; polygon corners drag freely), drag empty area to pan. Pinch to zoom.</p>
+    <p class="hint">Draw with your finger on the plan. Polygon: tap each corner, then <b>Finish polygon</b>. Select mode: drag a shape to move it, drag its white handles to resize (side = horizontal/vertical, corner = diagonal; polygon corners drag freely), drag empty area to pan. Pinch to zoom. <b>T Text</b>: type the date/text, tap above the hatch to place it; drag it in Select mode to move, Delete removes selected shape or text.</p>
     <div class="btnrow">
       <button id="btnChangePlan">Change / upload plan (image or PDF)</button>
       <input type="file" id="changePlanFile" accept="image/*,.pdf,application/pdf" class="hidden">
@@ -503,7 +511,7 @@ function openActivity(id){
   $("shapeDate").value=todayStr();$("eDate").value=todayStr();$("photoDate").value=todayStr();
   if(!$("rDate").value)$("rDate").value=todayStr();
   $("rHeading").value=a.report.heading||"";$("rBy").value=a.report.preparedBy||"";
-  selShapeId=null;undoStack=loadUndo();draft=null;polyDraft=[];view={k:1,tx:0,ty:0};
+  selShapeId=null;selTextId=null;undoStack=loadUndo();draft=null;polyDraft=[];view={k:1,tx:0,ty:0};
   switchTab("markup");window.scrollTo(0,0);
 }
 $("btnBack").onclick=()=>{currentId=null;$("view-act").classList.add("hidden");$("view-home").classList.remove("hidden");renderHome();};
@@ -522,7 +530,7 @@ function switchTab(tab){
 /* ============ MARKUP ============ */
 const PRESETS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#5e35b1","#6d4c41"];
 let tool="select", curColor="#e53935", curFill="hatch", curHatch=13, selShapeId=null;
-let undoStack=[], draft=null, polyDraft=[];
+let undoStack=[], draft=null, polyDraft=[], selTextId=null;
 let view={k:1,tx:0,ty:0};
 const mc=$("markupCanvas"), mctx=mc.getContext("2d");
 let planImg=null;
@@ -553,6 +561,8 @@ function applyToSelected(){
 }
 function setTool(t){
   tool=t;
+  $("textRow").classList.toggle("hidden",t!=="text");
+  if(t==="text"&&!$("textInput").value)$("textInput").value=fmtDate(todayStr());
   document.querySelectorAll("#toolBar button").forEach(x=>x.classList.toggle("on",x.dataset.tool===t));
   if(tool!=="poly"){polyDraft=[];$("btnFinishPoly").classList.add("hidden");}
   drawMarkup();
@@ -562,6 +572,16 @@ document.querySelectorAll("#fillBar button").forEach(b=>b.onclick=()=>{
   curFill=b.dataset.fill;
   document.querySelectorAll("#fillBar button").forEach(x=>x.classList.toggle("on",x===b));
   syncHatchUI();
+$("textSize").oninput=e=>{
+  $("textSizeVal").textContent="— "+e.target.value;
+  const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
+  if(t){t.size=+e.target.value;save();drawMarkup();}
+};
+$("textSizeVal").textContent="— "+$("textSize").value;
+$("textInput").addEventListener("input",()=>{
+  const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
+  if(t){t.text=$("textInput").value;save();drawMarkup();}
+});
   applyToSelected();
 });
 function syncHatchUI(){
@@ -589,8 +609,9 @@ async function doUndo(){
   const a=cur();if(!a)return;
   if(!undoStack.length)undoStack=loadUndo();
   if(!undoStack.length){showErr("Nothing to undo.");return;}
-  a.shapes=JSON.parse(undoStack.pop());persistUndo();
-  selShapeId=null;await save();drawMarkup();renderShapeList();
+  const snap=JSON.parse(undoStack.pop());persistUndo();
+  if(Array.isArray(snap)){a.shapes=snap;}else{a.shapes=snap.shapes||[];a.texts=snap.texts||[];}
+  selShapeId=null;selTextId=null;await save();drawMarkup();renderShapeList();
 }
 $("btnUndo").onclick=doUndo;
 document.addEventListener("keydown",e=>{
@@ -599,11 +620,14 @@ document.addEventListener("keydown",e=>{
   }
 });
 $("btnDelShape").onclick=async()=>{
-  const a=cur();if(!a||!selShapeId){showErr("Select a shape first (Select mode, tap it).");return;}
-  pushUndo();a.shapes=a.shapes.filter(s=>s.id!==selShapeId);selShapeId=null;
+  const a=cur();if(!a||(!selShapeId&&!selTextId)){showErr("Select a shape or text first (Select mode, tap it).");return;}
+  pushUndo();
+  if(selTextId){a.texts=(a.texts||[]).filter(t=>t.id!==selTextId);selTextId=null;}
+  else{a.shapes=a.shapes.filter(s=>s.id!==selShapeId);selShapeId=null;}
   await save();drawMarkup();renderShapeList();
 };
-function pushUndo(){const a=cur();if(!a)return;pushUndoSnapshot(JSON.stringify(a.shapes));}
+function snapshot(){const a=cur();return JSON.stringify({shapes:a.shapes,texts:a.texts||[]});}
+function pushUndo(){const a=cur();if(!a)return;pushUndoSnapshot(snapshot());}
 
 $("btnChangePlan").onclick=()=>$("changePlanFile").click();
 $("changePlanFile").onchange=async e=>{
@@ -683,6 +707,7 @@ async function drawMarkup(){
   mctx.fillStyle="#fff";mctx.fillRect(r.x,r.y,r.w,r.h);
   mctx.drawImage(planImg,r.x,r.y,r.w,r.h);
   for(const s of a.shapes)drawShape(mctx,s,r,{selected:s.id===selShapeId});
+  drawTexts(mctx,a,r,selTextId);
   const selS=a.shapes.find(s=>s.id===selShapeId);
   if(selS){
     for(const hd of shapeHandles(selS)){
@@ -711,6 +736,27 @@ function renderShapeList(){
     d.onclick=()=>{selShapeId=s.id;curHatch=s.hatchGap||13;syncHatchUI();drawMarkup();renderShapeList();mc.scrollIntoView({behavior:"smooth",block:"center"});};
     d.querySelector("[data-del]").onclick=async ev=>{ev.stopPropagation();pushUndo();a.shapes=a.shapes.filter(x=>x.id!==s.id);if(selShapeId===s.id)selShapeId=null;await save();drawMarkup();renderShapeList();};
     box.appendChild(d);
+  });
+}
+function drawTexts(x,a,r,selId){
+  for(const t of (a.texts||[])){
+    const px=r.x+t.x*r.w,py=r.y+t.y*r.h;
+    const fs=Math.max(9,(t.size||20)*r.w/700);
+    x.font="bold "+Math.round(fs)+"px sans-serif";x.textAlign="left";x.textBaseline="middle";
+    const w=x.measureText(t.text).width;
+    x.fillStyle="rgba(255,255,255,.85)";x.fillRect(px-4,py-fs*0.62,w+8,fs*1.24);
+    x.fillStyle=t.color||"#e53935";x.fillText(t.text,px,py);
+    if(t.id===selId){x.strokeStyle="#111";x.lineWidth=2;x.setLineDash([6,4]);
+      x.strokeRect(px-6,py-fs*0.7,w+12,fs*1.4);x.setLineDash([]);}
+  }
+}
+function textHit(a,n){
+  const r=planRect();if(!r)return null;
+  return [...(a.texts||[])].reverse().find(t=>{
+    const fs=Math.max(9,(t.size||20)*r.w/700);
+    mctx.font="bold "+Math.round(fs)+"px sans-serif";
+    const w=mctx.measureText(t.text).width/r.w,h=fs*1.4/r.h;
+    return n[0]>=t.x-0.01&&n[0]<=t.x+w+0.01&&Math.abs(n[1]-t.y)<=h/2+0.01;
   });
 }
 function shapeHandles(s){
@@ -748,7 +794,15 @@ mc.addEventListener("pointerdown",e=>{
   if(selS0){
     const r0=planRect();
     const hd=shapeHandles(selS0).find(h=>Math.hypot((h.x-n[0])*r0.w,(h.y-n[1])*r0.h)<30);
-    if(hd){dragState={kind:"resize",id:selS0.id,handle:hd.id,moved:false,orig:JSON.stringify(a.shapes)};drawMarkup();return;}
+    if(hd){dragState={kind:"resize",id:selS0.id,handle:hd.id,moved:false,orig:snapshot()};drawMarkup();return;}
+  }
+  if(tool==="text"){
+    const txt=$("textInput").value.trim()||fmtDate(todayStr());
+    pushUndo();
+    a.texts=a.texts||[];
+    const t={id:uid(),x:clamp01(n[0]),y:clamp01(n[1]),text:txt,size:+$("textSize").value,color:curColor};
+    a.texts.push(t);selTextId=t.id;selShapeId=null;
+    save();drawMarkup();return;
   }
   if(tool==="rect"||tool==="square"){
     draft={id:"draft",type:"rect",pts:[[clamp01(n[0]),clamp01(n[1])],[clamp01(n[0]),clamp01(n[1])]],
@@ -759,8 +813,13 @@ mc.addEventListener("pointerdown",e=>{
     $("btnFinishPoly").classList.toggle("hidden",polyDraft.length<3);
     drawMarkup();
   }else{ /* select */
+    const th=textHit(a,n);
+    if(th){selTextId=th.id;selShapeId=null;$("textInput").value=th.text;$("textSize").value=th.size||20;
+      $("textSizeVal").textContent="— "+(th.size||20);
+      dragState={kind:"moveText",id:th.id,last:n,moved:false,orig:snapshot()};drawMarkup();renderShapeList();return;}
+    selTextId=null;
     const hit=[...a.shapes].reverse().find(s=>pointInShape(s,n));
-    if(hit){selShapeId=hit.id;curHatch=hit.hatchGap||13;syncHatchUI();dragState={kind:"move",id:hit.id,last:n,moved:false,orig:JSON.stringify(a.shapes)};}
+    if(hit){selShapeId=hit.id;curHatch=hit.hatchGap||13;syncHatchUI();dragState={kind:"move",id:hit.id,last:n,moved:false,orig:snapshot()};}
     else{selShapeId=null;dragState={kind:"pan",last:p};}
     drawMarkup();renderShapeList();
   }
@@ -811,6 +870,10 @@ mc.addEventListener("pointermove",e=>{
       s.pts=[[x1,y1],[x2,y2]];
     }
     dragState.moved=true;drawMarkup();
+  }else if(dragState.kind==="moveText"){
+    const a=cur();const t=(a.texts||[]).find(x=>x.id===dragState.id);if(!t)return;
+    t.x=clamp01(t.x+n[0]-dragState.last[0]);t.y=clamp01(t.y+n[1]-dragState.last[1]);
+    dragState.last=n;dragState.moved=true;drawMarkup();
   }else if(dragState.kind==="pan"){
     view.tx+=p.x-dragState.last.x;view.ty+=p.y-dragState.last.y;
     dragState.last=p;drawMarkup();
@@ -833,7 +896,7 @@ async function endPointer(e){
       await save();renderShapeList();
     }
     draft=null;drawMarkup();
-  }else if((dragState.kind==="move"||dragState.kind==="resize")&&dragState.moved&&a){
+  }else if((dragState.kind==="move"||dragState.kind==="resize"||dragState.kind==="moveText")&&dragState.moved&&a){
     pushUndoSnapshot(dragState.orig);
     await save();
   }
@@ -1041,6 +1104,7 @@ async function drawPlanBox(x,box,a,date,s,regions,W,H){
     const r={x:dx,y:dy,w:dw,h:dh};
     for(const sh of a.shapes.filter(sh=>sh.date<=date))
       drawShape(x,sh,r,{strong:sh.date===date,lineScale:s*1.15});
+    drawTexts(x,a,r,null);
     x.strokeStyle="#333333";x.lineWidth=2.5*s;x.strokeRect(dx,dy,dw,dh);
     if(regions)regions.push({key:"plan",x:dx,y:dy,w:dw,h:dh});
     x.fillStyle="rgba(20,20,20,.92)";const tag="PLAN — area done up to "+fmtDate(date);
