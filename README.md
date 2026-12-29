@@ -1,7 +1,7 @@
-# Site Progress — Daily Report (v1.0.0)
+# Site Progress — Daily Report (v2.0.0)
 
-A single-page static website for daily site progress reports (built for atrium
-skylight glass installation, works for any activity):
+A website for daily site progress reports (built for atrium skylight glass
+installation, works for any activity):
 
 - **Activities** — one per work item, each with its own plan (image, or PDF —
   page 1 is converted in the browser).
@@ -19,51 +19,65 @@ skylight glass installation, works for any activity):
   **Drag the plan or photos on the preview to move them**, drag the corner
   handle (or slider) to resize. Download or share a real PDF file.
 
-No build step, no server, no accounts. `index.html` is the whole app
-(`favicon.svg` beside it). The only optional network use is pdf.js from a CDN,
-loaded lazily only when a PDF plan is uploaded.
+## Shared storage (v2.0.0) — no PIN, by design
 
-## ⚠️ Where your data lives
+Hosted on **Vercel** with **Vercel Blob** storage, all activities, plans,
+markup, table entries and photos are stored on the server and shared:
+**anyone with the link can view, add and edit — there is no PIN or login**
+(Sagar's site people all use the same link). Keep the link within the team.
 
-All activities, plans, markup, table entries and photos are stored **in the
-browser on the device you use** (IndexedDB) — nothing is uploaded to the host.
-That means:
+- Data syncs automatically (small ● Synced / ● Saving… / ● Offline status in
+  the header). Edits from two people merge per activity (newest wins);
+  deletions sync too.
+- Everything is also cached in the phone browser (IndexedDB), so the app
+  keeps working offline and syncs when back online.
+- Existing phone data from v1 uploads to the server automatically on the
+  first visit to the Vercel site.
+- **Backup export** still downloads one self-contained JSON file (images
+  embedded); **Backup import** restores it anywhere.
+- Free Hobby limits: 1 GB Blob storage, 10 GB transfer/month, 2,000
+  uploads/month. Compressed photos are ~0.3–0.6 MB, so 1 GB is years of
+  daily reports. Crossing a limit pauses Blob for 30 days (no bill).
 
-- Use the **same phone and same browser** every day, and don't clear that
-  browser's site data.
-- Tap **Backup export** regularly (one JSON file including images) and keep it
-  somewhere safe (e.g. send it to yourself on WhatsApp/Telegram/Drive).
-  **Backup import** restores it on any device/browser.
-- Private/incognito mode may not keep data — use a normal tab.
+## Hosting
 
-## Hosting options
+### Vercel (main — shared storage)
 
-### Cloudflare Workers (static assets)
+Import this GitHub repo as a Vercel project (no build command; `index.html`
+is served static and `api/*.js` become functions), then create a **Blob
+store** in the project (Storage tab) and connect it — that sets
+`BLOB_READ_WRITE_TOKEN` automatically. Redeploy once after connecting the
+store. The only dependency is `@vercel/blob` (see `package.json`).
+
+API (no auth, size/type limits only):
+
+- `GET /api/data` — all activities as versioned JSON from private Blob
+  `site-progress/data.json`
+- `PUT /api/data` — save with `baseVersion`; `409` if someone else saved
+  first (client merges and retries)
+- `POST /api/upload` — image upload (jpeg/png/webp, max 3 MB) to private
+  Blob `site-progress/images/<id>.jpg`
+- `GET /api/file?p=…` — stream a stored image (path-guarded, immutable cache)
+- `DELETE /api/file?p=…` — delete a stored image (cleanup)
+
+If Blob isn't configured the API returns `503 storage-not-configured` and
+the app gracefully runs local-only.
+
+### Cloudflare (fallback — local-only)
 
 `wrangler.jsonc` is included (name `site-progress`, assets = this folder):
-
-```bash
-npx wrangler deploy
-```
-
-Or connect the GitHub repo in the Cloudflare dashboard
-(Workers & Pages → Create → connect repo, no build command, output = repo root).
-
-### Cloudflare Pages
-
-Create a Pages project from the GitHub repo (or drag-and-drop this folder):
-build command = *(none)*, output directory = `/` (root).
-
-### GitHub Pages
-
-Push this folder to a repo, then Settings → Pages → deploy from branch
-(`main`, root). `.nojekyll` is included so files are served as-is.
-
-All three serve the same static files; pick one. HTTPS (all of them) is
-recommended so IndexedDB and the Share button work reliably on the phone.
+`npx wrangler deploy`, or connect the repo in the Cloudflare dashboard.
+Note: on Cloudflare there is no `/api`, so that copy stores data **only in
+each visitor's browser** (v1 behaviour) and does not share/sync. Use the
+Vercel link for the team.
 
 ## Version
 
-- **v1.0.0 — 2026-12-28**: first release (activities, plan markup, quantity
-  table with cumulative, dated photos, movable-image A4-landscape preview,
-  PDF download/share, backup export/import).
+- **v2.0.0 — 2026-12-29**: shared server storage on Vercel Blob (no PIN —
+  anyone with the link can view/add/edit), automatic sync + merge, offline
+  cache, existing phone data migrates up automatically.
+- **v1.0.1 — 2026-12-28**: removed the data-storage notice from the home screen.
+- **v1.0.0 — 2026-12-28**: first release (activities, plan upload, daily
+  markup, quantity table with cumulative, dated photos, movable-image
+  A4-landscape preview, PDF download/share, backup export/import;
+  browser-only storage).

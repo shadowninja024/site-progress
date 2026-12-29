@@ -4,10 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Site Progress — Daily Report</title>
-<meta name="theme-color" content="#0b5563">
+<meta name="theme-color" content="#161616">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
-:root{--teal:#0b5563;--teal2:#0e7c8c;--bg:#eef3f4;--card:#fff;--ink:#16303a;--mut:#5c737c;--line:#d5e0e3;--danger:#c62828;--amber:#fff3e0;--amberline:#ffb74d}
+:root{--teal:#161616;--teal2:#3a3a3a;--bg:#f4f4f4;--card:#fff;--ink:#1a1a1a;--mut:#6b6b6b;--line:#d9d9d9;--danger:#c62828;--amber:#fff3e0;--amberline:#ffb74d}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px}
 body{max-width:1100px;margin:0 auto;padding:0 10px 40px}
@@ -15,7 +15,7 @@ header.top{display:flex;align-items:center;gap:10px;padding:14px 2px 10px}
 header.top .logo{width:40px;height:40px;flex:0 0 auto}
 header.top h1{font-size:22px;margin:0;line-height:1.1}
 .badge{background:var(--teal);color:#fff;font-size:12px;font-weight:700;border-radius:20px;padding:2px 9px;vertical-align:middle;margin-left:6px}
-#storageInfo{font-size:12px;color:var(--mut);margin-left:auto;text-align:right}
+#storageInfo{font-size:12px;color:var(--mut);margin-left:auto;text-align:right;line-height:1.5}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
 .warn{background:var(--amber);border:1px solid var(--amberline);border-radius:12px;padding:11px 13px;font-size:14px;margin:10px 0}
 .err{background:#ffebee;border:1px solid #ef9a9a;border-radius:12px;padding:11px 13px;font-size:14px;margin:10px 0;display:none}
@@ -32,7 +32,7 @@ label{font-size:13px;font-weight:600;color:var(--mut);display:block;margin:10px 
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 @media(max-width:560px){.grid2{grid-template-columns:1fr 1fr}}
 .actitem{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0}
-.actitem img{width:74px;height:56px;object-fit:cover;border-radius:8px;background:#dfe9ec;flex:0 0 auto}
+.actitem img{width:74px;height:56px;object-fit:cover;border-radius:8px;background:#e8e8e8;flex:0 0 auto}
 .actitem .meta{flex:1;min-width:0}
 .actitem .name{font-weight:700;font-size:17px;overflow-wrap:anywhere}
 .actitem .sub{font-size:13px;color:var(--mut)}
@@ -46,10 +46,10 @@ label{font-size:13px;font-weight:600;color:var(--mut);display:block;margin:10px 
 .swatch{width:38px;height:38px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);padding:0;min-height:38px;flex:0 0 auto}
 .swatch.on{box-shadow:0 0 0 3px var(--ink)}
 input[type=color]{width:52px;height:44px;padding:3px;flex:0 0 auto}
-canvas.board{width:100%;display:block;background:#263238;border-radius:12px;touch-action:none}
+canvas.board{width:100%;display:block;background:#212121;border-radius:12px;touch-action:none}
 canvas.preview{width:100%;display:block;background:#fff;border:1px solid var(--line);border-radius:8px;touch-action:none;box-shadow:0 2px 10px rgba(0,0,0,.12)}
 .listrow{display:flex;align-items:center;gap:9px;padding:9px 10px;border:1px solid var(--line);border-radius:10px;margin:6px 0;background:#fff}
-.listrow.sel{border-color:var(--teal2);box-shadow:0 0 0 2px #bfe3ea}
+.listrow.sel{border-color:var(--teal2);box-shadow:0 0 0 2px #d4d4d4}
 .listrow .grow{flex:1;min-width:0;overflow-wrap:anywhere}
 .listrow button{min-height:40px;padding:6px 11px}
 .chip{width:20px;height:20px;border-radius:5px;flex:0 0 auto;border:1px solid rgba(0,0,0,.2)}
@@ -57,10 +57,10 @@ table.entries{width:100%;border-collapse:collapse;font-size:14px;background:#fff
 table.entries th{background:var(--teal);color:#fff;text-align:left;padding:9px 7px;font-size:13px}
 table.entries td{padding:8px 7px;border-top:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
 table.entries button{min-height:38px;padding:5px 9px}
-.totals{font-size:14px;background:#e8f4f6;border-radius:10px;padding:10px 12px;margin:10px 0}
+.totals{font-size:14px;background:#eeeeee;border-radius:10px;padding:10px 12px;margin:10px 0}
 .photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .photocard{border:1px solid var(--line);border-radius:12px;padding:8px;background:#fff}
-.photocard img{width:100%;height:120px;object-fit:cover;border-radius:8px;background:#dfe9ec}
+.photocard img{width:100%;height:120px;object-fit:cover;border-radius:8px;background:#e8e8e8}
 .photocard input{margin-top:6px;padding:8px;min-height:40px;font-size:14px}
 .photocard .ops{display:flex;gap:5px;margin-top:6px}
 .photocard .ops button{flex:1;min-height:40px;padding:5px}
@@ -76,8 +76,8 @@ input[type=range]{padding:0}
 </head>
 <body>
 <header class="top">
-  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#0b5563"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#7fd4e6" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v1.0.1</span></h1>
+  <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+  <h1>Site Progress<span class="badge">v2.0.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -113,7 +113,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v1.0.1</summary>
+    <summary>Changelog — v2.0.0</summary>
+    <p><b>v2.0.0 — 2026-12-29</b><br>Shared storage: activities, plans, markup, table and photos now sync to the server (Vercel Blob), so site people see the same data on any phone/laptop — no PIN, anyone with the link can view/add/edit. Data also stays cached on the phone for offline use, and existing phone data uploads automatically on first visit. New black/grey/light colour theme for the site and PDF (no cyan).</p>
     <p><b>v1.0.1 — 2026-12-28</b><br>Removed the data-storage notice from the home screen.</p>
     <p><b>v1.0.0 — 2026-12-28</b><br>
     First release: activities with plan upload (image/PDF), daily markup on plan (rectangle / square / polygon, colours, hatch fill, date-tagged), quantity table with cumulative totals, dated site photos, A4-landscape report preview with drag-to-move images, PDF download &amp; share, backup export/import. Data stored in this browser (IndexedDB).</p>
@@ -270,12 +271,19 @@ function idbPut(a){return new Promise((res,rej)=>{const q=db.transaction("activi
 function idbDel(id){return new Promise((res,rej)=>{const q=db.transaction("activities","readwrite").objectStore("activities").delete(id);q.onsuccess=()=>res();q.onerror=()=>rej(q.error);});}
 
 /* ============ state ============ */
-let activities=[], currentId=null;
+let activities=[], currentId=null, deletedIds=[]; /* tombstones {id,at} so deletions sync too */
 const cur=()=>activities.find(a=>a.id===currentId)||null;
-async function save(a){a=a||cur();if(!a)return;if(dbOK){try{await idbPut(JSON.parse(JSON.stringify(a)));}catch(e){showErr("Could not save to browser storage: "+e.message+". Export a backup now.");}}updateStorage();}
-async function updateStorage(){try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();$("storageInfo").textContent="Storage used: "+(e.usage/1048576).toFixed(1)+" MB";}}catch(_){}}
+async function persistLocal(a){if(dbOK){try{await idbPut(JSON.parse(JSON.stringify(a)));}catch(e){showErr("Could not save to browser storage: "+e.message+". Export a backup now.");}}}
+async function save(a){a=a||cur();if(!a)return;a.updatedAt=Date.now();await persistLocal(a);updateStorage();scheduleSync();}
+let syncText="", storageText="";
+function renderHeaderInfo(){$("storageInfo").innerHTML=(syncText?esc(syncText)+"<br>":"")+esc(storageText);}
+function setSyncStatus(t){syncText=t;renderHeaderInfo();}
+async function updateStorage(){
+  if(serverMode){storageText="Shared storage";renderHeaderInfo();return;}
+  try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();storageText="Storage used: "+(e.usage/1048576).toFixed(1)+" MB";renderHeaderInfo();}}catch(_){}
+}
 function blankReport(){return{heading:"",preparedBy:"",layout:{plan:{dx:0,dy:0,scale:1},photo0:{dx:0,dy:0,scale:1},photo1:{dx:0,dy:0,scale:1}}};}
-function newActivityObj(name){return{id:uid(),name:name,created:Date.now(),plan:null,shapes:[],entries:[],photos:[],report:blankReport()};}
+function newActivityObj(name){return{id:uid(),name:name,created:Date.now(),updatedAt:Date.now(),plan:null,shapes:[],entries:[],photos:[],report:blankReport()};}
 
 /* ============ image loading / compression ============ */
 function fileToImage(file){return new Promise((res,rej)=>{const url=URL.createObjectURL(file);const img=new Image();img.onload=()=>{res(img);};img.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("Could not read that image."));};img.src=url;});}
@@ -314,6 +322,7 @@ async function planFromFile(file){
   await page.render({canvasContext:x,viewport:vp}).promise;
   return{dataUrl:c.toDataURL("image/jpeg",0.92),w:c.width,h:c.height};
 }
+const imgSrc=o=>o?(o.url||o.dataUrl||null):null; /* plan/photo image: server URL once uploaded, else dataURL */
 const imgCache=new Map();
 function getImg(dataUrl){return new Promise(res=>{if(!dataUrl){res(null);return;}if(imgCache.has(dataUrl)){res(imgCache.get(dataUrl));return;}const i=new Image();i.onload=()=>{imgCache.set(dataUrl,i);res(i);};i.onerror=()=>res(null);i.src=dataUrl;});}
 
@@ -330,13 +339,15 @@ function renderHome(){
       a.shapes.length+" marked area(s) · "+a.entries.length+" entr"+(a.entries.length===1?"y":"ies")+" · "+a.photos.length+" photo(s)"+
       (lastEntry?"<br>Last entry: "+esc(fmtDate(lastEntry)):"")+"</div></div>"+
       '<div class="ops"><button class="primary" data-open>Open</button><button class="danger" data-del>Delete</button></div>';
-    if(a.plan)d.querySelector("img").src=a.plan.dataUrl;
+    if(a.plan)d.querySelector("img").src=imgSrc(a.plan);
     d.querySelector("[data-open]").onclick=()=>openActivity(a.id);
     d.querySelector("[data-del]").onclick=async()=>{
       if(!confirm('Delete activity "'+a.name+'" with all its markup, table and photos?'))return;
       activities=activities.filter(x=>x.id!==a.id);
+      deletedIds.push({id:a.id,at:Date.now()});
+      deleteRemoteImages(a);
       if(dbOK)try{await idbDel(a.id);}catch(e){}
-      renderHome();updateStorage();
+      renderHome();updateStorage();scheduleSync();
     };
     list.appendChild(d);
   }
@@ -357,8 +368,21 @@ $("btnCreate").onclick=async()=>{
 };
 
 /* backup */
-$("btnExport").onclick=()=>{
-  const blob=new Blob([JSON.stringify({app:"site-progress",version:"1.0.0",exported:new Date().toISOString(),activities:activities})],{type:"application/json"});
+$("btnExport").onclick=async()=>{
+  showErr("Preparing backup…");
+  const copy=JSON.parse(JSON.stringify(activities));
+  for(const a of copy){
+    const imgs=[a.plan,...(a.photos||[])].filter(Boolean);
+    for(const im of imgs){
+      if(im.url&&!im.dataUrl){
+        try{const r=await fetch(im.url);const b=await r.blob();
+          im.dataUrl=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=()=>res(null);fr.readAsDataURL(b);});
+          delete im.url;
+        }catch(e){/* keep url; backup still imports where server reachable */}
+      }
+    }
+  }
+  const blob=new Blob([JSON.stringify({app:"site-progress",version:"2.0.0",exported:new Date().toISOString(),activities:copy})],{type:"application/json"});
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download="site-progress-backup-"+todayStr()+".json";a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),4000);
@@ -372,7 +396,7 @@ $("importFile").onchange=async e=>{
     let n=0;
     for(const a of data.activities){
       if(!a||typeof a.name!=="string")continue;
-      a.id=uid();a.shapes=a.shapes||[];a.entries=a.entries||[];a.photos=a.photos||[];
+      a.id=uid();a.updatedAt=Date.now();a.shapes=a.shapes||[];a.entries=a.entries||[];a.photos=a.photos||[];
       a.report=Object.assign(blankReport(),a.report||{});
       activities.push(a);await save(a);n++;
     }
@@ -383,41 +407,41 @@ $("importFile").onchange=async e=>{
 /* ============ sample activity ============ */
 function samplePlan(){
   const c=document.createElement("canvas");c.width=1600;c.height=1050;const x=c.getContext("2d");
-  x.fillStyle="#f7fafb";x.fillRect(0,0,1600,1050);
-  x.strokeStyle="#37474f";x.lineWidth=6;x.strokeRect(90,110,1420,820);
-  x.fillStyle="#0b5563";x.font="bold 44px sans-serif";x.textAlign="center";
+  x.fillStyle="#fafafa";x.fillRect(0,0,1600,1050);
+  x.strokeStyle="#333333";x.lineWidth=6;x.strokeRect(90,110,1420,820);
+  x.fillStyle="#161616";x.font="bold 44px sans-serif";x.textAlign="center";
   x.fillText("ATRIUM SKYLIGHT — GLASS PANEL PLAN",800,66);
   const cols=8,rows=5,gx=90,gy=110,gw=1420,gh=820,cw=gw/cols,ch=gh/rows;
   for(let i=0;i<cols;i++)for(let j=0;j<rows;j++){
-    x.fillStyle=(i+j)%2?"#e3f2f7":"#eef7fa";x.fillRect(gx+i*cw,gy+j*ch,cw,ch);
-    x.strokeStyle="#78909c";x.lineWidth=2.5;x.strokeRect(gx+i*cw,gy+j*ch,cw,ch);
-    x.fillStyle="#546e7a";x.font="26px sans-serif";
+    x.fillStyle=(i+j)%2?"#ececec":"#f5f5f5";x.fillRect(gx+i*cw,gy+j*ch,cw,ch);
+    x.strokeStyle="#8a8a8a";x.lineWidth=2.5;x.strokeRect(gx+i*cw,gy+j*ch,cw,ch);
+    x.fillStyle="#616161";x.font="26px sans-serif";
     x.fillText(String.fromCharCode(65+i)+(j+1),gx+i*cw+cw/2,gy+j*ch+ch/2+9);
   }
-  x.strokeStyle="#b0bec5";x.lineWidth=10;
+  x.strokeStyle="#bdbdbd";x.lineWidth=10;
   x.beginPath();x.moveTo(gx,gy+gh/2);x.lineTo(gx+gw,gy+gh/2);x.stroke();
-  x.fillStyle="#37474f";x.font="28px sans-serif";x.textAlign="left";
+  x.fillStyle="#333333";x.font="28px sans-serif";x.textAlign="left";
   x.fillText("Steel rafters @ 1775 c/c · Glass 13.52 laminated",90,985);
   x.textAlign="right";x.fillText("N ↑",1510,985);
   return{dataUrl:c.toDataURL("image/jpeg",0.92),w:1600,h:1050};
 }
 function samplePhoto(variant,label){
   const c=document.createElement("canvas");c.width=1200;c.height=850;const x=c.getContext("2d");
-  const g=x.createLinearGradient(0,0,0,850);g.addColorStop(0,"#8ec9e8");g.addColorStop(.55,"#cfe9f5");g.addColorStop(.56,"#9aa5ab");g.addColorStop(1,"#6d7a80");
+  const g=x.createLinearGradient(0,0,0,850);g.addColorStop(0,"#bdbdbd");g.addColorStop(.55,"#e0e0e0");g.addColorStop(.56,"#a8a8a8");g.addColorStop(1,"#757575");
   x.fillStyle=g;x.fillRect(0,0,1200,850);
   x.fillStyle="rgba(255,255,255,.85)";
   [[180,120,90],[330,105,70],[900,90,80]].forEach(([cx,cy,r])=>{x.beginPath();x.arc(cx,cy,r,0,7);x.arc(cx+r*.8,cy+12,r*.7,0,7);x.fill();});
   // building block
-  x.fillStyle="#b8c2c7";x.fillRect(90,470,1020,380);
-  x.fillStyle="#8fa0a8";for(let i=0;i<7;i++)x.fillRect(140+i*145,540,95,120);
+  x.fillStyle="#c2c2c2";x.fillRect(90,470,1020,380);
+  x.fillStyle="#a3a3a3";for(let i=0;i<7;i++)x.fillRect(140+i*145,540,95,120);
   // skylight frame on roof
-  x.strokeStyle="#37474f";x.lineWidth=13;
+  x.strokeStyle="#333333";x.lineWidth=13;
   x.beginPath();x.moveTo(150,470);x.lineTo(600,300);x.lineTo(1050,470);x.stroke();
   x.lineWidth=7;
   for(let i=1;i<6;i++){const t=i/6;x.beginPath();x.moveTo(150+450*t,470-170*t);x.lineTo(1050-450*t,470-170*t);x.stroke();}
   x.beginPath();x.moveTo(600,300);x.lineTo(600,470);x.stroke();
   // installed glass (variant = how many bays glazed)
-  x.fillStyle="rgba(38,150,190,.55)";
+  x.fillStyle="rgba(90,90,90,.45)";
   const bays=variant===0?3:5;
   for(let i=0;i<bays;i++){const t0=i/6,t1=(i+1)/6;
     x.beginPath();x.moveTo(150+450*t0,470-170*t0);x.lineTo(150+450*t1,470-170*t1);
@@ -426,7 +450,7 @@ function samplePhoto(variant,label){
   x.strokeStyle="#e65100";x.lineWidth=10;
   x.beginPath();x.moveTo(1090,850);x.lineTo(1090,180);x.lineTo(560,180);x.stroke();
   x.lineWidth=4;x.beginPath();x.moveTo(700,180);x.lineTo(700,300);x.stroke();
-  x.fillStyle="rgba(38,150,190,.8)";x.fillRect(640,300,120,16);
+  x.fillStyle="rgba(70,70,70,.85)";x.fillRect(640,300,120,16);
   x.fillStyle="rgba(0,0,0,.55)";x.fillRect(0,782,1200,68);
   x.fillStyle="#fff";x.font="bold 34px sans-serif";x.textAlign="left";x.fillText(label,26,828);
   return c.toDataURL("image/jpeg",0.85);
@@ -482,8 +506,8 @@ function switchTab(tab){
 }
 
 /* ============ MARKUP ============ */
-const PRESETS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#00acc1","#6d4c41"];
-let tool="select", curColor="#43a047", curFill="hatch", selShapeId=null;
+const PRESETS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#5e35b1","#6d4c41"];
+let tool="select", curColor="#e53935", curFill="hatch", selShapeId=null;
 let undoStack=[], draft=null, polyDraft=[];
 let view={k:1,tx:0,ty:0};
 const mc=$("markupCanvas"), mctx=mc.getContext("2d");
@@ -535,7 +559,7 @@ $("btnChangePlan").onclick=()=>$("changePlanFile").click();
 $("changePlanFile").onchange=async e=>{
   const f=e.target.files[0];e.target.value="";if(!f||!cur())return;
   $("planMsg").textContent="Reading plan…";
-  try{cur().plan=await planFromFile(f);planImg=null;view={k:1,tx:0,ty:0};await save();resizeMarkup();}
+  try{const old=cur().plan;cur().plan=await planFromFile(f);planImg=null;view={k:1,tx:0,ty:0};await save();resizeMarkup();if(old&&old.url)deleteRemoteFile(old.url);}
   catch(err){showErr(err.message);}
   $("planMsg").textContent="";
 };
@@ -589,19 +613,19 @@ function drawShape(x,s,r,opts){
     x.font="600 "+Math.round(13*(opts.lineScale||1))+"px sans-serif";
     const tw=x.measureText(s.label).width;
     x.fillStyle="rgba(255,255,255,.88)";x.fillRect(lx,ly-19*(opts.lineScale||1),tw+10,20*(opts.lineScale||1));
-    x.fillStyle="#16303a";x.textAlign="left";x.textBaseline="middle";
+    x.fillStyle="#1a1a1a";x.textAlign="left";x.textBaseline="middle";
     x.fillText(s.label,lx+5,ly-9*(opts.lineScale||1));
   }
 }
 async function drawMarkup(){
   const a=cur();if(!a)return;
-  if(a.plan&&(!planImg||planImg._src!==a.plan.dataUrl)){planImg=await getImg(a.plan.dataUrl);if(planImg)planImg._src=a.plan.dataUrl;}
+  if(a.plan&&(!planImg||planImg._src!==imgSrc(a.plan))){planImg=await getImg(imgSrc(a.plan));if(planImg)planImg._src=imgSrc(a.plan);}
   const dpr=Math.min(2,window.devicePixelRatio||1);
   mctx.setTransform(dpr,0,0,dpr,0,0);
   const W=mc.width/dpr,H=mc.height/dpr;
-  mctx.fillStyle="#263238";mctx.fillRect(0,0,W,H);
+  mctx.fillStyle="#212121";mctx.fillRect(0,0,W,H);
   if(!a.plan||!planImg){
-    mctx.fillStyle="#cfd8dc";mctx.font="600 17px sans-serif";mctx.textAlign="center";
+    mctx.fillStyle="#d6d6d6";mctx.font="600 17px sans-serif";mctx.textAlign="center";
     mctx.fillText("No plan yet — tap “Change / upload plan” below.",W/2,H/2);
     return;
   }
@@ -805,14 +829,14 @@ function renderPhotos(){
     const d=document.createElement("div");d.className="photocard";
     d.innerHTML='<img alt=""><input type="date"><input placeholder="Caption (optional)">'+
       '<div class="ops"><button data-up>↑</button><button data-down>↓</button><button data-del class="danger">Delete</button></div>';
-    d.querySelector("img").src=p.dataUrl;
+    d.querySelector("img").src=imgSrc(p);
     const[di,ci]=d.querySelectorAll("input");
     di.value=p.date;ci.value=p.caption||"";
     di.onchange=async()=>{p.date=di.value||todayStr();await save();};
     ci.onchange=async()=>{p.caption=ci.value;await save();};
     d.querySelector("[data-up]").onclick=async()=>{if(i>0){[a.photos[i-1],a.photos[i]]=[a.photos[i],a.photos[i-1]];await save();renderPhotos();}};
     d.querySelector("[data-down]").onclick=async()=>{if(i<a.photos.length-1){[a.photos[i+1],a.photos[i]]=[a.photos[i],a.photos[i+1]];await save();renderPhotos();}};
-    d.querySelector("[data-del]").onclick=async()=>{if(confirm("Delete this photo?")){a.photos=a.photos.filter(x=>x.id!==p.id);await save();renderPhotos();}};
+    d.querySelector("[data-del]").onclick=async()=>{if(confirm("Delete this photo?")){a.photos=a.photos.filter(x=>x.id!==p.id);await save();renderPhotos();if(p.url)deleteRemoteFile(p.url);}};
     grid.appendChild(d);
   });
 }
@@ -846,37 +870,37 @@ function wrapLines(x,text,maxW,maxLines){
 }
 function drawHeading(x,W,a,date,s,subtitle){
   const m=W*0.03,bh=92*s;
-  x.fillStyle="#0b5563";rr(x,m,m*0.8,W-2*m,bh,12*s);x.fill();
+  x.fillStyle="#161616";rr(x,m,m*0.8,W-2*m,bh,12*s);x.fill();
   x.fillStyle="#fff";x.textAlign="left";x.textBaseline="middle";
   x.font="bold "+Math.round(34*s)+"px sans-serif";
   const title=a.report.heading||"Site Progress Report";
   x.fillText(wrapLines(x,title,W*0.62,1)[0],m+22*s,m*0.8+bh*0.34);
-  x.font=Math.round(23*s)+"px sans-serif";x.fillStyle="#bfe3ea";
+  x.font=Math.round(23*s)+"px sans-serif";x.fillStyle="#d4d4d4";
   x.fillText(wrapLines(x,subtitle||a.name,W*0.62,1)[0],m+22*s,m*0.8+bh*0.72);
   x.textAlign="right";x.fillStyle="#fff";x.font="bold "+Math.round(26*s)+"px sans-serif";
   x.fillText(fmtDate(date),W-m-22*s,m*0.8+bh*0.34);
-  if(a.report.preparedBy){x.font=Math.round(21*s)+"px sans-serif";x.fillStyle="#bfe3ea";
+  if(a.report.preparedBy){x.font=Math.round(21*s)+"px sans-serif";x.fillStyle="#d4d4d4";
     x.fillText("Prepared by: "+a.report.preparedBy,W-m-22*s,m*0.8+bh*0.72);}
   return m*0.8+bh;
 }
 const COLS=[["Date",0.12],["Item",0.29],["Qty",0.09],["Unit",0.09],["Cumulative",0.14],["Remarks",0.27]];
 function drawTable(x,tx,ty,tw,rows,a,date,s){
   const hh=36*s,rh=38*s;let cx=tx;
-  x.fillStyle="#0e7c8c";x.fillRect(tx,ty,tw,hh);
+  x.fillStyle="#333333";x.fillRect(tx,ty,tw,hh);
   x.fillStyle="#fff";x.font="bold "+Math.round(20*s)+"px sans-serif";x.textBaseline="middle";
   COLS.forEach(([name,f])=>{x.textAlign=(name==="Qty"||name==="Cumulative")?"right":"left";
     x.fillText(name,cx+(x.textAlign==="right"?tw*f-10*s:10*s),ty+hh/2);cx+=tw*f;});
   let y=ty+hh;
   if(!rows.length){
-    x.fillStyle="#f4f8f9";x.fillRect(tx,y,tw,rh);
-    x.fillStyle="#5c737c";x.font=Math.round(20*s)+"px sans-serif";x.textAlign="left";
+    x.fillStyle="#f5f5f5";x.fillRect(tx,y,tw,rh);
+    x.fillStyle="#6b6b6b";x.font=Math.round(20*s)+"px sans-serif";x.textAlign="left";
     x.fillText("No table entries for this date.",tx+10*s,y+rh/2);y+=rh;
   }
   rows.forEach((e,i)=>{
-    x.fillStyle=i%2?"#eef5f7":"#fff";x.fillRect(tx,y,tw,rh);
-    x.strokeStyle="#d5e0e3";x.lineWidth=1;x.strokeRect(tx,y,tw,rh);
+    x.fillStyle=i%2?"#f0f0f0":"#fff";x.fillRect(tx,y,tw,rh);
+    x.strokeStyle="#d9d9d9";x.lineWidth=1;x.strokeRect(tx,y,tw,rh);
     const vals=[fmtDate(e.date),e.item,fmtQty(+e.qty),e.unit||"",fmtQty(cumulativeUpTo(a,e,date)),e.remarks||""];
-    cx=tx;x.fillStyle="#16303a";x.font=Math.round(20*s)+"px sans-serif";
+    cx=tx;x.fillStyle="#1a1a1a";x.font=Math.round(20*s)+"px sans-serif";
     COLS.forEach(([name,f],ci)=>{
       const cw=tw*f;
       x.textAlign=(ci===2||ci===4)?"right":"left";
@@ -887,7 +911,7 @@ function drawTable(x,tx,ty,tw,rows,a,date,s){
     });
     y+=rh;
   });
-  x.strokeStyle="#0e7c8c";x.lineWidth=2*s;x.strokeRect(tx,ty,tw,y-ty);
+  x.strokeStyle="#333333";x.lineWidth=2*s;x.strokeRect(tx,ty,tw,y-ty);
   return y;
 }
 function layoutBox(box,lay,W,H){
@@ -898,7 +922,7 @@ async function drawPlanBox(x,box,a,date,s,regions,W,H){
   const lay=a.report.layout.plan;const b=layoutBox(box,lay,W,H);
   x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
   if(a.plan){
-    const img=await getImg(a.plan.dataUrl);
+    const img=await getImg(imgSrc(a.plan));
     const sc=Math.min(b.w/a.plan.w,b.h/a.plan.h);
     const dw=a.plan.w*sc,dh=a.plan.h*sc,dx=b.x+(b.w-dw)/2,dy=b.y+(b.h-dh)/2;
     x.fillStyle="#fff";x.fillRect(dx,dy,dw,dh);
@@ -906,15 +930,15 @@ async function drawPlanBox(x,box,a,date,s,regions,W,H){
     const r={x:dx,y:dy,w:dw,h:dh};
     for(const sh of a.shapes.filter(sh=>sh.date<=date))
       drawShape(x,sh,r,{strong:sh.date===date,lineScale:s*1.15});
-    x.strokeStyle="#37474f";x.lineWidth=2.5*s;x.strokeRect(dx,dy,dw,dh);
+    x.strokeStyle="#333333";x.lineWidth=2.5*s;x.strokeRect(dx,dy,dw,dh);
     if(regions)regions.push({key:"plan",x:dx,y:dy,w:dw,h:dh});
-    x.fillStyle="rgba(11,85,99,.92)";const tag="PLAN — area done up to "+fmtDate(date);
+    x.fillStyle="rgba(20,20,20,.92)";const tag="PLAN — area done up to "+fmtDate(date);
     x.font="bold "+Math.round(19*s)+"px sans-serif";const tw=x.measureText(tag).width+22*s;
     x.fillRect(dx,dy,tw,32*s);x.fillStyle="#fff";x.textAlign="left";x.textBaseline="middle";
     x.fillText(tag,dx+11*s,dy+17*s);
   }else{
-    x.strokeStyle="#90a4ae";x.setLineDash([8*s,6*s]);x.lineWidth=2*s;x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([]);
-    x.fillStyle="#5c737c";x.font=Math.round(22*s)+"px sans-serif";x.textAlign="center";x.textBaseline="middle";
+    x.strokeStyle="#9e9e9e";x.setLineDash([8*s,6*s]);x.lineWidth=2*s;x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([]);
+    x.fillStyle="#6b6b6b";x.font=Math.round(22*s)+"px sans-serif";x.textAlign="center";x.textBaseline="middle";
     x.fillText("No plan uploaded",b.x+b.w/2,b.y+b.h/2);
     if(regions)regions.push({key:"plan",x:b.x,y:b.y,w:b.w,h:b.h});
   }
@@ -925,22 +949,22 @@ async function drawPhotoBox(x,box,photo,key,a,s,regions,W,H,idx){
   const b=layoutBox(box,lay,W,H);
   x.save();x.beginPath();x.rect(0,0,W,H);x.clip();
   if(photo){
-    const img=await getImg(photo.dataUrl);
-    x.fillStyle="#cfd8dc";x.fillRect(b.x,b.y,b.w,b.h);
+    const img=await getImg(imgSrc(photo));
+    x.fillStyle="#d6d6d6";x.fillRect(b.x,b.y,b.w,b.h);
     if(img){
       const ia=img.naturalWidth/img.naturalHeight,ba=b.w/b.h;let sw,sh,sx,sy;
       if(ia>ba){sh=img.naturalHeight;sw=sh*ba;sx=(img.naturalWidth-sw)/2;sy=0;}
       else{sw=img.naturalWidth;sh=sw/ba;sx=0;sy=(img.naturalHeight-sh)/2;}
       x.drawImage(img,sx,sy,sw,sh,b.x,b.y,b.w,b.h);
     }
-    x.strokeStyle="#37474f";x.lineWidth=2.5*s;x.strokeRect(b.x,b.y,b.w,b.h);
+    x.strokeStyle="#333333";x.lineWidth=2.5*s;x.strokeRect(b.x,b.y,b.w,b.h);
     const cap=(photo.caption?photo.caption+"  ·  ":"")+fmtDate(photo.date);
     x.fillStyle="rgba(0,0,0,.62)";x.fillRect(b.x,b.y+b.h-36*s,b.w,36*s);
     x.fillStyle="#fff";x.font=Math.round(19*s)+"px sans-serif";x.textAlign="left";x.textBaseline="middle";
     x.fillText(wrapLines(x,cap,b.w-20*s,1)[0],b.x+10*s,b.y+b.h-17*s);
   }else{
-    x.strokeStyle="#90a4ae";x.setLineDash([8*s,6*s]);x.lineWidth=2*s;x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([]);
-    x.fillStyle="#5c737c";x.font=Math.round(22*s)+"px sans-serif";x.textAlign="center";x.textBaseline="middle";
+    x.strokeStyle="#9e9e9e";x.setLineDash([8*s,6*s]);x.lineWidth=2*s;x.strokeRect(b.x,b.y,b.w,b.h);x.setLineDash([]);
+    x.fillStyle="#6b6b6b";x.font=Math.round(22*s)+"px sans-serif";x.textAlign="center";x.textBaseline="middle";
     x.fillText("Site photo "+(idx+1),b.x+b.w/2,b.y+b.h/2);
   }
   if(regions)regions.push({key:key,x:b.x,y:b.y,w:b.w,h:b.h});
@@ -948,7 +972,7 @@ async function drawPhotoBox(x,box,photo,key,a,s,regions,W,H,idx){
 }
 function drawFooter(x,W,H,a,date,s,pageNum,pageCount){
   const m=W*0.03,fy=H-44*s;
-  x.fillStyle="#16303a";x.font=Math.round(18*s)+"px sans-serif";x.textAlign="left";x.textBaseline="middle";
+  x.fillStyle="#1a1a1a";x.font=Math.round(18*s)+"px sans-serif";x.textAlign="left";x.textBaseline="middle";
   const seen=new Map();
   a.shapes.filter(sh=>sh.date<=date).sort((p,q)=>p.date.localeCompare(q.date))
     .forEach(sh=>{const k=sh.date+"|"+sh.color;if(!seen.has(k))seen.set(k,sh);});
@@ -958,11 +982,11 @@ function drawFooter(x,W,H,a,date,s,pageNum,pageCount){
       if(lx>W*0.78)break;
       x.fillStyle=sh.color;x.fillRect(lx,fy-10*s,22*s,20*s);
       x.strokeStyle="rgba(0,0,0,.3)";x.lineWidth=1;x.strokeRect(lx,fy-10*s,22*s,20*s);
-      lx+=28*s;x.fillStyle="#16303a";
+      lx+=28*s;x.fillStyle="#1a1a1a";
       const t=fmtDate(sh.date)+(sh.date===date?" (today)":"");
       x.fillText(t,lx,fy);lx+=x.measureText(t).width+18*s;
     }}
-  x.textAlign="right";x.fillStyle="#5c737c";
+  x.textAlign="right";x.fillStyle="#6b6b6b";
   x.fillText("Page "+pageNum+" of "+pageCount,W-m,fy);
 }
 async function drawReportPage(canvas,page,pageNum,pageCount,regions){
@@ -1007,8 +1031,8 @@ async function renderPreview(){
   if(reportPage===0){
     const r=previewRegions.find(r=>r.key===selRegionKey);
     if(r){const x=pc.getContext("2d");
-      x.strokeStyle="#ff6f00";x.lineWidth=4;x.setLineDash([12,8]);x.strokeRect(r.x,r.y,r.w,r.h);x.setLineDash([]);
-      x.fillStyle="#ff6f00";x.beginPath();x.arc(r.x+r.w,r.y+r.h,20,0,7);x.fill();
+      x.strokeStyle="#111111";x.lineWidth=4;x.setLineDash([12,8]);x.strokeRect(r.x,r.y,r.w,r.h);x.setLineDash([]);
+      x.fillStyle="#111111";x.beginPath();x.arc(r.x+r.w,r.y+r.h,20,0,7);x.fill();
       x.fillStyle="#fff";x.font="bold 26px sans-serif";x.textAlign="center";x.textBaseline="middle";
       x.fillText("⤡",r.x+r.w,r.y+r.h+1);
     }
@@ -1141,6 +1165,148 @@ $("btnShare").onclick=async()=>{
   }catch(e){if(e.name!=="AbortError")showErr("Share failed: "+e.message);$("pdfMsg").textContent="";}
 };
 
+
+/* ============ shared server sync (Vercel Blob via /api) ============
+   No PIN/login — anyone with the link can view/add/edit (site people).
+   IndexedDB stays as the offline cache; if /api is absent (e.g. the
+   Cloudflare copy) the app runs local-only exactly as before. */
+let serverMode=false, serverVersion=0, syncTimer=null, syncing=false, syncPending=false, lastRefresh=0;
+
+function mergeData(localActs,localDeleted,server){
+  const tomb=new Map();
+  for(const t of[...(localDeleted||[]),...(server.deleted||[])])
+    if(t&&t.id)tomb.set(t.id,Math.max(tomb.get(t.id)||0,t.at||0));
+  const byId=new Map();
+  for(const a of server.activities||[])if(a&&a.id)byId.set(a.id,a);
+  for(const a of localActs||[]){
+    if(!a||!a.id)continue;
+    const ex=byId.get(a.id);
+    if(!ex||(a.updatedAt||0)>(ex.updatedAt||0))byId.set(a.id,a);
+  }
+  const acts=[...byId.values()].filter(a=>{
+    const t=tomb.get(a.id);
+    return !(t&&t>=(a.updatedAt||0));
+  });
+  const cutoff=Date.now()-180*864e5;
+  const deleted=[...tomb.entries()].filter(([,at])=>at>cutoff).slice(-500).map(([id,at])=>({id,at}));
+  return{activities:acts,deleted};
+}
+async function applyMerged(merged){
+  const before=new Map(activities.map(a=>[a.id,JSON.stringify(a)]));
+  activities=merged.activities;deletedIds=merged.deleted;
+  for(const a of activities)
+    if(before.get(a.id)!==JSON.stringify(a))await persistLocal(a);
+  for(const id of before.keys())
+    if(!activities.some(a=>a.id===id)&&dbOK)try{await idbDel(id);}catch(e){}
+  renderHome();
+  if(cur()){$("actTitle").textContent=cur().name;switchTab(activeTab);}
+}
+function fetchTimeout(url,opts,ms){
+  const c=new AbortController();const t=setTimeout(()=>c.abort(),ms||8000);
+  return fetch(url,Object.assign({},opts,{signal:c.signal})).finally(()=>clearTimeout(t));
+}
+async function uploadDataUrl(dataUrl){
+  const blob=await (await fetch(dataUrl)).blob();
+  const r=await fetchTimeout("/api/upload",{method:"POST",headers:{"Content-Type":blob.type||"image/jpeg"},body:blob},30000);
+  if(!r.ok)throw new Error("upload failed ("+r.status+")");
+  return (await r.json()).url;
+}
+/* Move any not-yet-uploaded images (dataURLs) to server storage. */
+async function uploadPendingImages(){
+  for(const a of activities){
+    let changed=false;
+    const imgs=[a.plan,...(a.photos||[])].filter(Boolean);
+    for(const im of imgs){
+      if(im.dataUrl&&im.dataUrl.startsWith("data:")&&!im.url){
+        im.url=await uploadDataUrl(im.dataUrl);
+        delete im.dataUrl;changed=true;
+      }
+    }
+    if(changed)await persistLocal(a);
+  }
+}
+function deleteRemoteFile(url){
+  if(!serverMode||!url)return;
+  try{
+    const p=new URL(url,location.href).searchParams.get("p");
+    if(p)fetch("/api/file?p="+encodeURIComponent(p),{method:"DELETE"}).catch(()=>{});
+  }catch(e){}
+}
+function deleteRemoteImages(a){
+  if(a.plan&&a.plan.url)deleteRemoteFile(a.plan.url);
+  for(const p of a.photos||[])if(p.url)deleteRemoteFile(p.url);
+}
+function scheduleSync(delay){
+  if(!serverMode)return;
+  setSyncStatus("● Saving…");
+  clearTimeout(syncTimer);
+  syncTimer=setTimeout(doSync,delay==null?1500:delay);
+}
+async function doSync(retry){
+  if(!serverMode)return;
+  if(syncing){syncPending=true;return;}
+  syncing=true;
+  try{
+    await uploadPendingImages();
+    const r=await fetchTimeout("/api/data",{method:"PUT",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({baseVersion:serverVersion,activities:activities,deleted:deletedIds})},20000);
+    if(r.status===409&&!retry){
+      const server=await r.json();
+      serverVersion=server.version;
+      await applyMerged(mergeData(activities,deletedIds,server));
+      syncing=false;
+      return doSync(true); /* one retry with merged data + fresh baseVersion */
+    }
+    if(!r.ok)throw new Error("save failed ("+r.status+")");
+    serverVersion=(await r.json()).version;
+    setSyncStatus("● Synced");
+  }catch(e){
+    setSyncStatus("● Offline — saved on this phone");
+  }
+  syncing=false;
+  if(syncPending){syncPending=false;scheduleSync(300);}
+}
+/* Pull latest from server (other site people may have updated). */
+async function refreshFromServer(){
+  if(!serverMode||syncing||Date.now()-lastRefresh<10000)return;
+  lastRefresh=Date.now();
+  try{
+    const r=await fetchTimeout("/api/data",{},8000);
+    if(!r.ok)return;
+    const server=await r.json();
+    if(server.version===serverVersion)return;
+    serverVersion=server.version;
+    const merged=mergeData(activities,deletedIds,server);
+    await applyMerged(merged);
+    setSyncStatus("● Synced");
+    /* local edits newer than server still need pushing */
+    if(JSON.stringify(merged.activities)!==JSON.stringify(server.activities)||
+       JSON.stringify(merged.deleted)!==JSON.stringify(server.deleted||[]))scheduleSync(300);
+  }catch(e){/* stay quiet; next save/refresh retries */}
+}
+async function initSync(){
+  let server;
+  try{
+    const r=await fetchTimeout("/api/data",{},6000);
+    if(!r.ok)throw new Error("no api");
+    server=await r.json();
+    if(!server||!Array.isArray(server.activities))throw new Error("bad api");
+  }catch(e){
+    serverMode=false;setSyncStatus("● Saved on this phone");updateStorage();
+    return; /* local-only (Cloudflare copy / offline first load) */
+  }
+  serverMode=true;serverVersion=server.version||0;
+  const merged=mergeData(activities,deletedIds,server);
+  await applyMerged(merged);
+  updateStorage();
+  /* Migrate existing phone data up / push anything the server doesn't have. */
+  const differs=JSON.stringify(merged.activities)!==JSON.stringify(server.activities)||
+    JSON.stringify(merged.deleted)!==JSON.stringify(server.deleted||[]);
+  if(differs)scheduleSync(200);else setSyncStatus("● Synced");
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)refreshFromServer();});
+window.addEventListener("online",()=>{if(serverMode)scheduleSync(300);});
+
 /* ============ init ============ */
 (async function init(){
   $("shapeDate").value=todayStr();$("eDate").value=todayStr();
@@ -1154,7 +1320,9 @@ $("btnShare").onclick=async()=>{
   }
   renderHome();updateStorage();
   window.__sp={get activities(){return activities;},buildPdfBlob,openActivity,switchTab,renderPreview,
-    get current(){return cur();}};
+    get current(){return cur();},get serverMode(){return serverMode;},
+    get serverVersion(){return serverVersion;},doSync,scheduleSync,initSync};
+  initSync();
 })();
 </script>
 </body>
