@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.3.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.4.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.3.0</summary>
+    <summary>Changelog — v2.4.0</summary>
+    <p><b>v2.4.0 — 2026-12-29</b><br>Email PDF to management: recipient saved, direct server send once Brevo key is set in Vercel; until then opens share/mail app with the PDF.</p>
     <p><b>v2.3.0 — 2026-12-29</b><br>Text tool: type a date/text, tap on the plan to place it (e.g. above the hatch), drag to move, size slider, colour follows selected colour, shows in report/PDF, undo covers it.</p>
     <p><b>v2.2.3 — 2026-12-29</b><br>Undo fixed and stronger: history saved per activity (works after refresh/reopen), covers colour/fill/hatch changes too, Ctrl+Z on PC.</p>
     <p><b>v2.2.2 — 2026-12-29</b><br>Resize handles now show in every tool and right after drawing a shape (auto-switches to Select), so they are always visible to drag.</p>
@@ -263,6 +264,11 @@ input[type=range]{padding:0}
     <div class="btnrow">
       <button class="primary" id="btnPdf" style="font-size:18px">⬇ Download PDF</button>
       <button id="btnShare" style="font-size:18px">Share PDF</button>
+    </div>
+    <label for="mailTo">Email report to (management — separate multiple with comma)</label>
+    <input id="mailTo" type="email" multiple placeholder="manager@company.com">
+    <div class="btnrow">
+      <button class="primary" id="btnEmail" style="font-size:18px">✉ Email PDF</button>
     </div>
     <p class="hint" id="pdfMsg"></p>
   </div>
@@ -1357,6 +1363,45 @@ $("btnShare").onclick=async()=>{
   }catch(e){if(e.name!=="AbortError")showErr("Share failed: "+e.message);$("pdfMsg").textContent="";}
 };
 
+
+/* email report: server send via /api/email when configured, else share/mailto */
+$("mailTo").value=localStorage.getItem("sp-mail-to")||"";
+$("mailTo").addEventListener("change",()=>localStorage.setItem("sp-mail-to",$("mailTo").value.trim()));
+function blobToBase64(blob){return new Promise((res,rej)=>{
+  const r=new FileReader();r.onload=()=>res(String(r.result).split(",")[1]);r.onerror=rej;r.readAsDataURL(blob);});}
+$("btnEmail").onclick=async()=>{
+  const a=cur();if(!a)return;
+  const to=$("mailTo").value.trim();
+  if(!to){showErr("Enter the management email address first.");$("mailTo").focus();return;}
+  localStorage.setItem("sp-mail-to",to);
+  const date=$("rDate").value||todayStr();
+  const subject="Site Progress Report — "+a.name+" — "+fmtDate(date);
+  $("pdfMsg").textContent="Making PDF…";$("btnEmail").disabled=true;
+  try{
+    const blob=await buildPdfBlob();
+    const pdfBase64=await blobToBase64(blob);
+    const r=await fetch("/api/email",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({to,subject,filename:pdfFilename(),pdfBase64,
+        text:"Dear Sir/Madam,\n\nPlease find attached the site progress report for "+a.name+" dated "+fmtDate(date)+".\n\nRegards"+(a.report.preparedBy?"\n"+a.report.preparedBy:"")})});
+    if(r.ok){$("pdfMsg").textContent="✉ Email sent to "+to;return;}
+    const err=await r.json().catch(()=>({}));
+    if(err.error!=="email-not-configured")throw new Error(err.detail||err.error||("HTTP "+r.status));
+    /* fallback: share sheet (Gmail app) or download + mailto */
+    const file=new File([blob],pdfFilename(),{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      await navigator.share({files:[file],title:subject,text:subject+"\nTo: "+to});
+      $("pdfMsg").textContent="Pick your mail app and send to "+to;
+    }else{
+      const dl=document.createElement("a");dl.href=URL.createObjectURL(blob);dl.download=pdfFilename();
+      document.body.appendChild(dl);dl.click();dl.remove();
+      setTimeout(()=>URL.revokeObjectURL(dl.href),6000);
+      location.href="mailto:"+encodeURIComponent(to)+"?subject="+encodeURIComponent(subject)+
+        "&body="+encodeURIComponent("Please find the site progress report attached ("+pdfFilename()+").");
+      $("pdfMsg").textContent="PDF downloaded — attach it in the mail that opened.";
+    }
+  }catch(e){if(e.name!=="AbortError")showErr("Email failed: "+e.message);$("pdfMsg").textContent="";}
+  finally{$("btnEmail").disabled=false;}
+};
 
 /* ============ shared server sync (Vercel Blob via /api) ============
    No PIN/login — anyone with the link can view/add/edit (site people).
