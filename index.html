@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.2.2</span></h1>
+  <h1>Site Progress<span class="badge">v2.2.3</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.2.2</summary>
+    <summary>Changelog — v2.2.3</summary>
+    <p><b>v2.2.3 — 2026-12-29</b><br>Undo fixed and stronger: history saved per activity (works after refresh/reopen), covers colour/fill/hatch changes too, Ctrl+Z on PC.</p>
     <p><b>v2.2.2 — 2026-12-29</b><br>Resize handles now show in every tool and right after drawing a shape (auto-switches to Select), so they are always visible to drag.</p>
     <p><b>v2.2.1 — 2026-12-29</b><br>Report table now shows all entries up to the report date (not only that exact day), cumulative per row date.</p>
     <p><b>v2.2.0 — 2026-12-29</b><br>On-screen shape resize: select a shape and drag its white handles — sides resize horizontal/vertical, corners diagonal, polygon corners drag freely.</p>
@@ -502,7 +503,7 @@ function openActivity(id){
   $("shapeDate").value=todayStr();$("eDate").value=todayStr();$("photoDate").value=todayStr();
   if(!$("rDate").value)$("rDate").value=todayStr();
   $("rHeading").value=a.report.heading||"";$("rBy").value=a.report.preparedBy||"";
-  selShapeId=null;undoStack=[];draft=null;polyDraft=[];view={k:1,tx:0,ty:0};
+  selShapeId=null;undoStack=loadUndo();draft=null;polyDraft=[];view={k:1,tx:0,ty:0};
   switchTab("markup");window.scrollTo(0,0);
 }
 $("btnBack").onclick=()=>{currentId=null;$("view-act").classList.add("hidden");$("view-home").classList.remove("hidden");renderHome();};
@@ -538,9 +539,16 @@ let planImg=null;
   ci.oninput=()=>{curColor=ci.value;box.querySelectorAll(".swatch").forEach(s=>s.classList.remove("on"));applyToSelected();};
   box.appendChild(ci);
 })();
+function undoKey(){const a=cur();return a?"sp-undo-"+a.id:null;}
+function persistUndo(){const k=undoKey();if(!k)return;
+  try{localStorage.setItem(k,JSON.stringify(undoStack.slice(-30)));}catch(_){}}
+function loadUndo(){const k=undoKey();if(!k)return[];
+  try{const v=JSON.parse(localStorage.getItem(k)||"[]");return Array.isArray(v)?v:[];}catch(_){return[];}}
+function pushUndoSnapshot(snap){undoStack.push(snap);if(undoStack.length>50)undoStack.shift();persistUndo();}
 function applyToSelected(){
   const a=cur();if(!a||!selShapeId)return;
   const s=a.shapes.find(x=>x.id===selShapeId);if(!s)return;
+  if(s.color!==curColor||s.fill!==curFill)pushUndo();
   s.color=curColor;s.fill=curFill;s.hatchGap=curHatch;save();drawMarkup();renderShapeList();
 }
 function setTool(t){
@@ -561,7 +569,10 @@ function syncHatchUI(){
   $("hatchVal").textContent="— "+curHatch;
   $("hatchRow").style.display=curFill==="hatch"?"":"none";
 }
+let hatchUndoArmed=true;
+$("hatchSize").addEventListener("change",()=>{hatchUndoArmed=true;});
 $("hatchSize").oninput=e=>{
+  if(hatchUndoArmed&&selShapeId){pushUndo();hatchUndoArmed=false;}
   curHatch=+e.target.value;
   $("hatchVal").textContent="— "+curHatch;
   const a=cur();
@@ -574,16 +585,25 @@ syncHatchUI();
 $("btnZoomIn").onclick=()=>{view.k=Math.min(6,view.k*1.3);drawMarkup();};
 $("btnZoomOut").onclick=()=>{view.k=Math.max(.5,view.k/1.3);drawMarkup();};
 $("btnZoomFit").onclick=()=>{view={k:1,tx:0,ty:0};drawMarkup();};
-$("btnUndo").onclick=async()=>{
-  const a=cur();if(!a||!undoStack.length)return;
-  a.shapes=JSON.parse(undoStack.pop());selShapeId=null;await save();drawMarkup();renderShapeList();
-};
+async function doUndo(){
+  const a=cur();if(!a)return;
+  if(!undoStack.length)undoStack=loadUndo();
+  if(!undoStack.length){showErr("Nothing to undo.");return;}
+  a.shapes=JSON.parse(undoStack.pop());persistUndo();
+  selShapeId=null;await save();drawMarkup();renderShapeList();
+}
+$("btnUndo").onclick=doUndo;
+document.addEventListener("keydown",e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="z"&&activeTab==="markup"&&currentId){
+    e.preventDefault();doUndo();
+  }
+});
 $("btnDelShape").onclick=async()=>{
   const a=cur();if(!a||!selShapeId){showErr("Select a shape first (Select mode, tap it).");return;}
   pushUndo();a.shapes=a.shapes.filter(s=>s.id!==selShapeId);selShapeId=null;
   await save();drawMarkup();renderShapeList();
 };
-function pushUndo(){const a=cur();if(!a)return;undoStack.push(JSON.stringify(a.shapes));if(undoStack.length>50)undoStack.shift();}
+function pushUndo(){const a=cur();if(!a)return;pushUndoSnapshot(JSON.stringify(a.shapes));}
 
 $("btnChangePlan").onclick=()=>$("changePlanFile").click();
 $("changePlanFile").onchange=async e=>{
@@ -814,7 +834,7 @@ async function endPointer(e){
     }
     draft=null;drawMarkup();
   }else if((dragState.kind==="move"||dragState.kind==="resize")&&dragState.moved&&a){
-    undoStack.push(dragState.orig);if(undoStack.length>50)undoStack.shift();
+    pushUndoSnapshot(dragState.orig);
     await save();
   }
   dragState=null;
