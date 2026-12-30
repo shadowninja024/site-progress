@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.9.0</span></h1>
+  <h1>Site Progress<span class="badge">v2.9.1</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.9.0</summary>
+    <summary>Changelog — v2.9.1</summary>
+    <p><b>v2.9.1 — 2026-12-30</b><br>Menu layout constant: controls always visible (greyed when not applicable), plan/PDF no longer jumps up/down when options change.</p>
     <p><b>v2.9.0 — 2026-12-30</b><br>Delete polygon point: select polygon, tap a corner point, Delete point. Selecting a shape loads its date/label; changing Shape date edits the selected shape.</p>
     <p><b>v2.8.2 — 2026-12-29</b><br>Text can go smaller: sizes 6–30, default 12.</p>
     <p><b>v2.8.1 — 2026-12-29</b><br>Text max size reduced to 30 (was 60); existing oversized texts shrink to 30.</p>
@@ -175,7 +176,7 @@ input[type=range]{padding:0}
       <button data-fill="hatch" class="on">Hatch ▨</button>
       <button data-fill="solid">Solid</button>
     </div>
-    <div id="textRow" class="hidden">
+    <div id="textRow">
       <label for="textInput">Text — type, then tap on the plan where it should go (e.g. above the hatch)</label>
       <input id="textInput" placeholder="e.g. 29 Dec 2026">
       <label for="textSize">Text size <span id="textSizeVal"></span></label>
@@ -199,10 +200,10 @@ input[type=range]{padding:0}
       <select id="hatchSize"><option value="6">6</option><option value="8">8</option><option value="10">10</option><option value="13" selected>13</option><option value="16">16</option><option value="19">19</option><option value="22">22</option><option value="26">26</option><option value="30">30</option><option value="35">35</option><option value="40">40</option></select>
     </div>
     <div class="toolbar">
-      <button id="btnFinishPoly" class="primary hidden">✓ Finish polygon</button>
+      <button id="btnFinishPoly" class="primary" disabled>✓ Finish polygon</button>
       <button id="btnUndo">↩ Undo</button>
       <button id="btnDelShape" class="danger">Delete shape</button>
-      <button id="btnDelPoint" class="danger hidden">Delete point</button>
+      <button id="btnDelPoint" class="danger" disabled>Delete point</button>
       <button id="btnZoomOut">−</button>
       <button id="btnZoomFit">Fit</button>
       <button id="btnZoomIn">＋</button>
@@ -603,7 +604,7 @@ function applyToSelected(){
   s.color=curColor;s.fill=curFill;s.hatchGap=curHatch;save();drawMarkup();renderShapeList();
 }
 function syncTextRow(){
-  $("textRow").classList.toggle("hidden",!(tool==="text"||selTextId));
+  /* menu layout constant: text controls always visible */
   const a=cur();const t=a&&(a.texts||[]).find(x=>x.id===selTextId);
   const al=t?(t.align||"left"):"left";
   document.querySelectorAll("#alignBar button").forEach(b=>b.classList.toggle("on",b.dataset.align===al));
@@ -613,7 +614,7 @@ function setTool(t){
   syncTextRow();
   if(t==="text"&&!$("textInput").value)$("textInput").value=fmtDate(todayStr());
   document.querySelectorAll("#toolBar button").forEach(x=>x.classList.toggle("on",x.dataset.tool===t));
-  if(tool!=="poly"){polyDraft=[];$("btnFinishPoly").classList.add("hidden");}
+  if(tool!=="poly"){polyDraft=[];$("btnFinishPoly").disabled=true;}
   drawMarkup();
 }
 document.querySelectorAll("#toolBar button").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));
@@ -651,7 +652,7 @@ function ensureOption(sel,v,suffix){
 function syncHatchUI(){
   ensureOption($("hatchSize"),curHatch);
   $("hatchVal").textContent="— "+curHatch;
-  $("hatchRow").style.display=curFill==="hatch"?"":"none";
+  $("hatchSize").disabled=curFill!=="hatch";
 }
 let hatchUndoArmed=true;
 $("hatchSize").addEventListener("change",e=>{hatchUndoArmed=true;$("hatchSize").dispatchEvent(new Event("input"));hatchUndoArmed=true;});
@@ -786,7 +787,7 @@ async function syncShapeUI(){
     if(sh){$("shapeDate").value=sh.date||todayStr();$("shapeLabel").value=sh.label||"";
       curHatch=sh.hatchGap||13;syncHatchUI();}
   }
-  $("btnDelPoint").classList.toggle("hidden",!(sh&&sh.type!=="rect"));
+  $("btnDelPoint").disabled=!(sh&&sh.type!=="rect");
 }
 async function drawMarkup(){
   syncShapeUI();
@@ -1050,7 +1051,7 @@ async function endPointer(e){
   }
   if(dragState.kind==="polyPending"&&a){
     polyDraft.push(dragState.n);
-    $("btnFinishPoly").classList.toggle("hidden",polyDraft.length<3);
+    $("btnFinishPoly").disabled=polyDraft.length<3;
     dragState=null;drawMarkup();return;
   }
   if(dragState.kind==="draw"&&draft&&a){
@@ -1079,7 +1080,7 @@ $("btnFinishPoly").onclick=async()=>{
   const s={id:uid(),type:"poly",pts:polyDraft,color:curColor,fill:curFill,hatchGap:curHatch,
     date:$("shapeDate").value||todayStr(),label:$("shapeLabel").value.trim()};
   a.shapes.push(s);selShapeId=s.id;polyDraft=[];setTool("select");
-  $("btnFinishPoly").classList.add("hidden");$("shapeLabel").value="";
+  $("btnFinishPoly").disabled=true;$("shapeLabel").value="";
   await save();drawMarkup();renderShapeList();
 };
 
