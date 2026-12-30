@@ -78,7 +78,7 @@ input[type=range]{padding:0}
 <body>
 <header class="top">
   <svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="13" fill="#161616"/><path d="M10 44 L32 16 L54 44" fill="none" stroke="#cfcfcf" stroke-width="5" stroke-linecap="round"/><path d="M20 44 L32 28 L44 44 M14 50 H50" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
-  <h1>Site Progress<span class="badge">v2.8.2</span></h1>
+  <h1>Site Progress<span class="badge">v2.9.0</span></h1>
   <div id="storageInfo"></div>
 </header>
 
@@ -114,7 +114,8 @@ input[type=range]{padding:0}
   <p class="hint" id="noActs">No activities yet. Create one, or load the sample to test everything.</p>
 
   <details>
-    <summary>Changelog — v2.8.2</summary>
+    <summary>Changelog — v2.9.0</summary>
+    <p><b>v2.9.0 — 2026-12-30</b><br>Delete polygon point: select polygon, tap a corner point, Delete point. Selecting a shape loads its date/label; changing Shape date edits the selected shape.</p>
     <p><b>v2.8.2 — 2026-12-29</b><br>Text can go smaller: sizes 6–30, default 12.</p>
     <p><b>v2.8.1 — 2026-12-29</b><br>Text max size reduced to 30 (was 60); existing oversized texts shrink to 30.</p>
     <p><b>v2.8.0 — 2026-12-29</b><br>Big text/PDF fix: text rotation around its anchor (no jumping/glitch), resize handle works at any rotation, report layout locked by default so PDF does not move on touch/scroll/zoom.</p>
@@ -201,6 +202,7 @@ input[type=range]{padding:0}
       <button id="btnFinishPoly" class="primary hidden">✓ Finish polygon</button>
       <button id="btnUndo">↩ Undo</button>
       <button id="btnDelShape" class="danger">Delete shape</button>
+      <button id="btnDelPoint" class="danger hidden">Delete point</button>
       <button id="btnZoomOut">−</button>
       <button id="btnZoomFit">Fit</button>
       <button id="btnZoomIn">＋</button>
@@ -571,7 +573,7 @@ function switchTab(tab){
 /* ============ MARKUP ============ */
 const PRESETS=["#e53935","#fb8c00","#fdd835","#43a047","#1e88e5","#8e24aa","#5e35b1","#6d4c41"];
 let tool="select", curColor="#e53935", curFill="hatch", curHatch=13, selShapeId=null;
-let undoStack=[], draft=null, polyDraft=[], selTextId=null;
+let undoStack=[], draft=null, polyDraft=[], selTextId=null, selPointIdx=null, lastSelShapeId=null;
 let view={k:1,tx:0,ty:0};
 const mc=$("markupCanvas"), mctx=mc.getContext("2d");
 let planImg=null;
@@ -681,6 +683,30 @@ document.addEventListener("keydown",e=>{
     e.preventDefault();doUndo();
   }
 });
+$("shapeDate").addEventListener("change",async()=>{
+  const a=cur();const sh=a&&a.shapes.find(x=>x.id===selShapeId);
+  if(sh&&$("shapeDate").value&&sh.date!==$("shapeDate").value){
+    pushUndo();sh.date=$("shapeDate").value;await save();drawMarkup();renderShapeList();
+  }
+});
+$("shapeLabel").addEventListener("change",async()=>{
+  const a=cur();const sh=a&&a.shapes.find(x=>x.id===selShapeId);
+  if(sh&&sh.label!==$("shapeLabel").value.trim()){
+    pushUndo();sh.label=$("shapeLabel").value.trim();await save();renderShapeList();
+  }
+});
+$("btnDelPoint").onclick=async()=>{
+  const a=cur();const sh=a&&a.shapes.find(x=>x.id===selShapeId);
+  if(!sh||sh.type==="rect")return;
+  if(selPointIdx===null||!sh.pts[selPointIdx]){
+    $("planMsg").textContent="Tap a white corner point of the polygon first, then Delete point.";return;
+  }
+  if(sh.pts.length<=3){
+    $("planMsg").textContent="Polygon needs at least 3 points — delete the shape instead.";return;
+  }
+  pushUndo();sh.pts.splice(selPointIdx,1);selPointIdx=null;
+  $("planMsg").textContent="";await save();drawMarkup();
+};
 $("btnDelShape").onclick=async()=>{
   const a=cur();if(!a||(!selShapeId&&!selTextId)){showErr("Select a shape or text first (Select mode, tap it).");return;}
   pushUndo();
@@ -753,7 +779,17 @@ function drawShape(x,s,r,opts){
     x.fillText(s.label,lx+5,ly-9*(opts.lineScale||1));
   }
 }
+async function syncShapeUI(){
+  const a=cur();const sh=a&&a.shapes.find(x=>x.id===selShapeId);
+  if(selShapeId!==lastSelShapeId){
+    lastSelShapeId=selShapeId;selPointIdx=null;
+    if(sh){$("shapeDate").value=sh.date||todayStr();$("shapeLabel").value=sh.label||"";
+      curHatch=sh.hatchGap||13;syncHatchUI();}
+  }
+  $("btnDelPoint").classList.toggle("hidden",!(sh&&sh.type!=="rect"));
+}
 async function drawMarkup(){
+  syncShapeUI();
   const a=cur();if(!a)return;
   if(a.plan&&(!planImg||planImg._src!==imgSrc(a.plan))){planImg=await getImg(imgSrc(a.plan));if(planImg)planImg._src=imgSrc(a.plan);}
   const dpr=Math.min(2,window.devicePixelRatio||1);
@@ -772,11 +808,12 @@ async function drawMarkup(){
   drawTexts(mctx,a,r,selTextId);
   const selS=a.shapes.find(s=>s.id===selShapeId);
   if(selS){
-    for(const hd of shapeHandles(selS)){
+    shapeHandles(selS).forEach((hd,hi)=>{
       const hx=r.x+hd.x*r.w,hy=r.y+hd.y*r.h;
-      mctx.fillStyle="#fff";mctx.strokeStyle="#111";mctx.lineWidth=2;
+      mctx.fillStyle=(selS.type!=="rect"&&hi===selPointIdx)?"#111":"#fff";
+      mctx.strokeStyle="#111";mctx.lineWidth=2;
       mctx.beginPath();mctx.rect(hx-9,hy-9,18,18);mctx.fill();mctx.stroke();
-    }
+    });
   }
   if(draft)drawShape(mctx,draft,r,{});
   if(polyDraft.length){
@@ -892,7 +929,7 @@ mc.addEventListener("pointerdown",e=>{
   if(selS0){
     const r0=planRect();
     const hd=shapeHandles(selS0).find(h=>Math.hypot((h.x-n[0])*r0.w,(h.y-n[1])*r0.h)<30);
-    if(hd){dragState={kind:"resize",id:selS0.id,handle:hd.id,moved:false,orig:snapshot()};drawMarkup();return;}
+    if(hd){if(selS0.type!=="rect")selPointIdx=+hd.id.slice(1);dragState={kind:"resize",id:selS0.id,handle:hd.id,moved:false,orig:snapshot()};drawMarkup();return;}
   }
   if(tool==="text"){
     dragState={kind:"textPending",n:[clamp01(n[0]),clamp01(n[1])],start:p};
